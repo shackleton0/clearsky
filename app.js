@@ -3,6 +3,7 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
 import { analyzeFace } from "./analysis.js";
 import { buildReport, measurementTable, skinTable } from "./engine.js";
 import { harmony, renderHarmony } from "./harmony.js";
+import { initProgress, refreshProgress, saveScan } from "./progress.js";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage"), video = $("video"), photo = $("photo");
@@ -147,6 +148,22 @@ window.addEventListener("pointermove", (e) => {
 
 $("printBtn").addEventListener("click", () => window.print());
 
+// ---------- Progress timeline ----------
+const saveBtn = $("saveBtn");
+saveBtn.addEventListener("click", async () => {
+  if (!last || saveBtn.disabled) return;
+  saveBtn.disabled = true; saveBtn.textContent = "Saving…";
+  try {
+    await saveScan(last, harmony(last, stylePref));
+    saveBtn.textContent = "Saved to timeline ✓";
+    await refreshProgress({ scroll: true });
+  } catch (e) {
+    console.error(e); saveBtn.disabled = false; saveBtn.textContent = "Save to timeline";
+    setStatus("This browser could not save the scan. Private browsing can block saving.", true);
+  }
+});
+try { initProgress(); } catch (e) { console.error(e); }
+
 // ---------- Pipeline ----------
 // With several faces in shot: from the camera, take the face inside the oval (nearest its centre);
 // from an upload, take the largest face.
@@ -202,6 +219,7 @@ async function run(img, oval = null) {
 // ---------- Rendering ----------
 function renderReport(r) {
   $("report").hidden = false;
+  saveBtn.disabled = false; saveBtn.textContent = "Save to timeline";
   const now = new Date();
   const no = String(Math.floor(1000 + Math.random() * 9000));
   $("reportMeta").textContent = `No. ${no} — ${now.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}`;

@@ -32,6 +32,7 @@
     <nav>
       <a href="#method">Method</a>
       <a href="process.html">Process</a>
+      <a href="#timeline" hidden>Progress</a>
       <a href="#studio">Analysis</a>
       <a href="#principles">Principles</a>
     </nav>
@@ -182,6 +183,7 @@
         </div>
         <div class="report-tools">
           <span class="confidence glass" id="confidence"></span>
+          <button class="btn btn-ink btn-sm" id="saveBtn">Save to timeline</button>
           <button class="btn btn-glass btn-sm" id="printBtn">Save as PDF</button>
         </div>
       </header>
@@ -245,6 +247,42 @@
         <header class="block-head"><p class="numeral-sm">VII</p><h3>Recommendations</h3><p class="muted">Ranked for your face. Each line shows the measurement that selected it.</p></header>
         <div class="recs" id="recs"></div>
       </div>
+    </section>
+
+    <!-- PROGRESS -->
+    <section id="timeline" class="section" hidden>
+      <header class="section-head">
+        <p class="label">Your timeline</p>
+        <h2>Your face,<br /><em>over time.</em></h2>
+      </header>
+      <div class="tl glass">
+        <div class="tl-player" id="tlPlayer">
+          <div class="tl-frame">
+            <canvas id="tlCanvas" width="600" height="760" aria-label="Timelapse of your saved scans"></canvas>
+            <div class="tl-over"><span id="tlDate"></span><span class="tl-score" id="tlScore"></span></div>
+          </div>
+          <div class="tl-controls">
+            <button class="btn btn-ink btn-sm" id="tlPlay">Play timelapse</button>
+            <input type="range" id="tlScrub" min="0" max="0" value="0" aria-label="Scrub through scans" />
+            <select id="tlSpeed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+          </div>
+        </div>
+        <aside class="tl-side">
+          <div class="segmented glass tl-mode" role="group" aria-label="View">
+            <button data-mode="play" class="active">Timelapse</button>
+            <button data-mode="compare">Before / after</button>
+          </div>
+          <dl class="tl-stats" id="tlStats"></dl>
+          <p class="label">Harmony over time</p>
+          <div class="tl-chart" id="tlChart"></div>
+          <div class="tl-actions">
+            <button class="btn btn-glass btn-sm" id="tlExport">Download video</button>
+            <button class="btn btn-glass btn-sm tl-clear" id="tlClear">Delete all</button>
+          </div>
+          <p class="tl-note">Saved only in this browser, never uploaded. Clearing your browser data deletes them. For a clean timelapse, scan in the same spot and light each time. * marks a provisional score.</p>
+        </aside>
+      </div>
+      <ol class="tl-strip" id="tlStrip"></ol>
     </section>
 
     <!-- PRINCIPLES -->
