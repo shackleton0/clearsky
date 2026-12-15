@@ -23,7 +23,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     landmarker = await FaceLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task" },
       runningMode: "IMAGE",
-      numFaces: 1,
+      numFaces: 4, // find everyone, then pick the face in the oval
     });
     setProgress(0);
     setStatus("Ready when you are.");
@@ -76,11 +76,26 @@ addEventListener("keydown", (e) => { if (e.key === "Escape") setLight(false); })
 
 captureBtn.addEventListener("click", () => {
   if (!video.videoWidth) return;
+  // Capture only what is visible in the frame (the video is shown with object-fit: cover),
+  // so people standing outside the frame are never in the photo.
+  const vw = video.videoWidth, vh = video.videoHeight;
+  const sr = stage.getBoundingClientRect();
+  const k = Math.max(sr.width / vw, sr.height / vh);
+  const cw = Math.round(sr.width / k), ch = Math.round(sr.height / k);
+  const sx = Math.round((vw - cw) / 2), sy = Math.round((vh - ch) / 2);
   const c = document.createElement("canvas");
-  c.width = video.videoWidth; c.height = video.videoHeight;
-  c.getContext("2d").drawImage(video, 0, 0); // raw frame; display stays mirrored via CSS
+  c.width = cw; c.height = ch;
+  c.getContext("2d").drawImage(video, sx, sy, cw, ch, 0, 0, cw, ch); // raw frame; display stays mirrored via CSS
+  // Where the oval sits, in the captured image's own (unmirrored) coordinates
+  const or = stage.querySelector(".cam-oval").getBoundingClientRect();
+  const ocx = (or.left + or.width / 2 - sr.left) / sr.width;
+  const oval = {
+    cx: stage.classList.contains("mirror") ? 1 - ocx : ocx,
+    cy: (or.top + or.height / 2 - sr.top) / sr.height,
+    rx: or.width / 2 / sr.width, ry: or.height / 2 / sr.height,
+  };
   stopCamera();
-  photo.onload = () => { show("photo"); run(photo); };
+  photo.onload = () => { show("photo"); run(photo, oval); };
   photo.src = c.toDataURL("image/jpeg", 0.95);
 });
 
@@ -133,7 +148,21 @@ window.addEventListener("pointermove", (e) => {
 $("printBtn").addEventListener("click", () => window.print());
 
 // ---------- Pipeline ----------
-async function run(img) {
+// With several faces in shot: from the camera, take the face inside the oval (nearest its centre);
+// from an upload, take the largest face.
+function pickFace(faces, oval) {
+  const info = faces.map((f, i) => {
+    const cx = (f[234].x + f[454].x) / 2, cy = (f[10].y + f[152].y) / 2;
+    const size = Math.hypot(f[454].x - f[234].x, f[454].y - f[234].y);
+    const d = oval ? Math.hypot((cx - oval.cx) / oval.rx, (cy - oval.cy) / oval.ry) : 0;
+    return { i, size, d, inside: oval ? d <= 1 : true };
+  });
+  if (!oval) return info.sort((a, b) => b.size - a.size)[0];
+  const inside = info.filter((f) => f.inside).sort((a, b) => a.d - b.d);
+  return inside[0] || info.sort((a, b) => a.d - b.d)[0];
+}
+
+async function run(img, oval = null) {
   if (!landmarker) return setStatus("The model is still loading. One moment.", true);
   stage.classList.add("scanning");
   const steps = ["Resolving 478 landmarks…", "Levelling and normalising the portrait…", "Reading skin in CIELAB space…", "Sampling hair, iris and lip colour…", "Calibrating scale to the iris…", "Ranking 42 styles against your face…"];
@@ -142,7 +171,11 @@ async function run(img) {
   await wait(500);
   let res;
   try { res = landmarker.detect(img); } catch (e) { console.error(e); }
-  const lm = res?.faceLandmarks?.[0];
+  const faces = res?.faceLandmarks || [];
+  const pick = faces.length ? pickFace(faces, oval) : null;
+  const lm = pick ? faces[pick.i] : null;
+  stage.dataset.faceIndex = pick ? pick.i : "";
+  const multiNote = faces.length > 1 ? (oval ? (pick.inside ? `${faces.length} faces in shot. Analysing the one in the oval.` : `${faces.length} faces in shot and none fully in the oval. Analysing the closest one.`) : `${faces.length} faces in this photo. Analysing the largest.`) : "";
   if (!lm) {
     stage.classList.remove("scanning"); setProgress(0);
     return setStatus("No face was found. Try a brighter, front-facing portrait with your full face visible.", true);
@@ -160,7 +193,7 @@ async function run(img) {
   stage.classList.remove("scanning");
   setProgress(100);
   renderReport(r);
-  setStatus("Your report is ready.");
+  setStatus(multiNote ? `Your report is ready. ${multiNote}` : "Your report is ready.");
   await wait(300);
   $("report").scrollIntoView({ behavior: "smooth" });
   setTimeout(() => setProgress(0), 1200);
