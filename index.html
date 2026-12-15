@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clearsky — Facial Analysis</title>
+  <meta name="description" content="A private, precise facial analysis. Geometry, skin and colour read from a single selfie, translated into a plan for one face only." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200;300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><radialGradient id='g' cx='.35' cy='.3'><stop offset='0' stop-color='white'/><stop offset='1' stop-color='%2393b8dc'/></radialGradient></defs><circle cx='32' cy='32' r='28' fill='url(%23g)'/></svg>" />
+</head>
+<body>
+  <!-- ambient aura behind the glass -->
+  <div class="aura" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span>
+  </div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="liquid" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="noise">
+        <animate attributeName="baseFrequency" dur="18s" values="0.008 0.012;0.012 0.008;0.008 0.012" repeatCount="indefinite" />
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="28" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </svg>
+
+  <header class="nav" id="nav">
+    <a href="#top" class="wordmark">Clearsky</a>
+    <nav>
+      <a href="#method">Method</a>
+      <a href="#studio">Analysis</a>
+      <a href="#principles">Principles</a>
+    </nav>
+    <a href="#studio" class="btn btn-ink btn-sm">Begin</a>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="label">Facial Analysis</p>
+        <h1>Your face,<br /><em>read with precision.</em></h1>
+        <p class="lede">Fourteen measurements of geometry and proportion. A skin and colour reading taken from the pixels themselves. Millimetre sizing calibrated to your iris. Every recommendation is ranked for one face only: yours.</p>
+        <div class="hero-actions">
+          <a href="#studio" class="btn btn-ink">Begin your analysis</a>
+          <a href="#method" class="btn btn-glass">The method</a>
+        </div>
+        <dl class="hero-stats glass">
+          <div><dt>478</dt><dd>Landmarks</dd></div>
+          <div><dt>42</dt><dd>Styles ranked</dd></div>
+          <div><dt>0</dt><dd>Uploads</dd></div>
+        </dl>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="droplet">
+          <div class="droplet-caustics"></div>
+          <svg viewBox="0 0 300 400" class="mesh">
+            <g fill="none" stroke="#4f7fae" stroke-width=".9" stroke-opacity=".75">
+              <path d="M150 52C214 52 246 112 246 182C246 268 200 340 150 340C100 340 54 268 54 182C54 112 86 52 150 52Z" />
+              <path d="M150 52V340" stroke-dasharray="2 5" />
+              <path d="M58 168H242M70 236H230" stroke-dasharray="2 5" />
+              <path d="M96 172C108 162 126 162 136 172C126 180 108 180 96 172ZM164 172C174 162 192 162 204 172C192 180 174 180 164 172Z" />
+              <path d="M92 152C106 144 124 144 138 150M162 150C176 144 194 144 208 152" />
+              <path d="M142 178L136 232C144 240 156 240 164 232L158 178" />
+              <path d="M118 270C134 262 166 262 182 270C166 282 134 282 118 270Z" />
+            </g>
+            <g fill="#4f7fae">
+              <circle cx="150" cy="52" r="2.2" /><circle cx="150" cy="340" r="2.2" /><circle cx="54" cy="182" r="2.2" /><circle cx="246" cy="182" r="2.2" />
+              <circle cx="96" cy="172" r="1.8" /><circle cx="136" cy="172" r="1.8" /><circle cx="164" cy="172" r="1.8" /><circle cx="204" cy="172" r="1.8" />
+              <circle cx="136" cy="232" r="1.8" /><circle cx="164" cy="232" r="1.8" /><circle cx="118" cy="270" r="1.8" /><circle cx="182" cy="270" r="1.8" />
+            </g>
+          </svg>
+          <div class="droplet-shine"></div>
+        </div>
+        <div class="chip glass c1"><span class="label">Canthal tilt</span><strong>+4.2°</strong></div>
+        <div class="chip glass c2"><span class="label">Undertone</span><strong>Cool <i class="dot" style="--c:#e8c9b8"></i></strong></div>
+        <div class="chip glass c3"><span class="label">Frame width</span><strong>138 mm</strong></div>
+      </div>
+    </section>
+
+    <!-- METHOD -->
+    <section id="method" class="section">
+      <header class="section-head">
+        <p class="label">01 · Method</p>
+        <h2>Four readings,<br /><em>one composed plan.</em></h2>
+      </header>
+      <div class="method">
+        <article class="glass card">
+          <span class="numeral">I</span>
+          <h3>Geometry</h3>
+          <p>Your portrait is levelled and normalised. Then 478 landmarks resolve face shape, thirds, canthal tilt, width-to-height and jaw contour.</p>
+        </article>
+        <article class="glass card">
+          <span class="numeral">II</span>
+          <h3>Skin</h3>
+          <p>Sampled in CIELAB colour space to read redness, texture, T-zone shine and under-eye contrast.</p>
+        </article>
+        <article class="glass card">
+          <span class="numeral">III</span>
+          <h3>Colour</h3>
+          <p>Skin undertone, hair, iris and lip colour, and their contrast. Together they set your palette, metals and frame tones.</p>
+        </article>
+        <article class="glass card">
+          <span class="numeral">IV</span>
+          <h3>Scale</h3>
+          <p>The iris is a near-constant 11.7 mm. Using it as a ruler gives your pupillary distance and face width in millimetres.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- STUDIO -->
+    <section id="studio" class="section">
+      <header class="section-head">
+        <p class="label">02 · Analysis</p>
+        <h2>The studio.</h2>
+      </header>
+
+      <div class="studio glass">
+        <div class="stage" id="stage">
+          <video id="video" playsinline muted></video>
+          <img id="photo" alt="" />
+          <div class="stage-empty" id="stageEmpty">
+            <div class="face-guide"></div>
+            <p class="stage-hint">Line your face up with the outline</p>
+            <p class="stage-sub">Open the camera or upload a photo to start</p>
+          </div>
+          <div class="sweep" aria-hidden="true"></div>
+        </div>
+
+        <aside class="studio-panel">
+          <h3>For an accurate reading</h3>
+          <ol class="checklist">
+            <li><span>i.</span> Soft, even light facing you. Window light is ideal.</li>
+            <li><span>ii.</span> Hair off the forehead, glasses removed.</li>
+            <li><span>iii.</span> Neutral expression, chin level, eyes on the lens.</li>
+            <li><span>iv.</span> No filters, no beauty mode, no makeup if possible.</li>
+          </ol>
+
+          <p class="label">Recommendations tailored for</p>
+          <div class="segmented glass" role="radiogroup" aria-label="Style preference">
+            <span class="seg-thumb" aria-hidden="true"></span>
+            <button role="radio" data-style="masc" aria-checked="false">Masculine</button>
+            <button role="radio" data-style="neutral" aria-checked="true" class="active">All</button>
+            <button role="radio" data-style="fem" aria-checked="false">Feminine</button>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-ink" id="camBtn">Open camera</button>
+            <button class="btn btn-ink" id="captureBtn" hidden>Capture</button>
+            <label class="btn btn-glass" for="fileInput">Upload a portrait</label>
+            <input type="file" id="fileInput" accept="image/*" hidden />
+          </div>
+
+          <div class="progress" id="progress"><i></i></div>
+          <p class="status" id="status" role="status">Preparing the analysis model…</p>
+          <p class="privacy">Processed entirely on this device. Nothing is stored or sent.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- REPORT -->
+    <section id="report" class="section report" hidden>
+      <header class="report-head">
+        <div>
+          <p class="label" id="reportMeta">Report</p>
+          <h2>Your analysis.</h2>
+        </div>
+        <div class="report-tools">
+          <span class="confidence glass" id="confidence"></span>
+          <button class="btn btn-glass btn-sm" id="printBtn">Save as PDF</button>
+        </div>
+      </header>
+
+      <div class="overview glass">
+        <figure class="portrait">
+          <div class="portrait-frame"><canvas id="portrait"></canvas></div>
+          <figcaption class="label">Levelled &amp; normalised</figcaption>
+        </figure>
+        <div class="overview-copy">
+          <p class="label">Face shape</p>
+          <div class="shape-line">
+            <h3 id="shapeName">—</h3>
+            <svg viewBox="0 0 72 88" class="shape-svg"><path id="shapePath" d="" /></svg>
+          </div>
+          <p class="summary" id="summary"></p>
+          <dl class="keyfigs" id="keyfigs"></dl>
+          <p class="issues" id="issues" hidden></p>
+        </div>
+      </div>
+
+      <div class="block glass">
+        <header class="block-head"><p class="numeral-sm">I</p><h3>Priorities</h3><p class="muted">Your three highest-impact changes, ranked by how far each reading sits from its reference.</p></header>
+        <ol class="priorities" id="priorities"></ol>
+      </div>
+
+      <div class="block glass">
+        <header class="block-head"><p class="numeral-sm">II</p><h3>Colour</h3><p class="muted">Sampled from your portrait. Daylight gives the truest reading.</p></header>
+        <div class="colour">
+          <div class="swatches" id="swatches"></div>
+          <p class="label">Your palette</p>
+          <div class="palette" id="palette"></div>
+          <ul class="lines" id="colourLines"></ul>
+        </div>
+      </div>
+
+      <div class="block glass">
+        <header class="block-head"><p class="numeral-sm">III</p><h3>Measurements</h3><p class="muted">The shaded band is the typical range. Ranges describe averages, not ideals.</p></header>
+        <div class="table" id="measureTable"></div>
+      </div>
+
+      <div class="block glass">
+        <header class="block-head"><p class="numeral-sm">IV</p><h3>Skin</h3><p class="muted">Indicative only. Lighting and camera processing affect these values.</p></header>
+        <div class="skin" id="skinGrid"></div>
+      </div>
+
+      <div class="block glass">
+        <header class="block-head"><p class="numeral-sm">V</p><h3>Regimen</h3><p class="muted">Built from your skin reading. Introduce one active at a time, two weeks apart.</p></header>
+        <div class="regimen">
+          <div><p class="label">Morning</p><ol id="amList"></ol></div>
+          <div><p class="label">Evening</p><ol id="pmList"></ol></div>
+        </div>
+      </div>
+
+      <div class="block glass">
+        <header class="block-head"><p class="numeral-sm">VI</p><h3>Recommendations</h3><p class="muted">Ranked for your face. Each line shows the measurement that selected it.</p></header>
+        <div class="recs" id="recs"></div>
+      </div>
+    </section>
+
+    <!-- PRINCIPLES -->
+    <section id="principles" class="section">
+      <header class="section-head">
+        <p class="label">03 · Principles</p>
+        <h2>What genuinely<br /><em>makes the difference.</em></h2>
+      </header>
+      <div class="principles">
+        <article class="glass card"><span>01</span><h3>Sun protection</h3><p>Daily broad-spectrum SPF prevents most visible ageing. Nothing else in skincare comes close.</p></article>
+        <article class="glass card"><span>02</span><h3>Body composition</h3><p>Lower body fat reveals jaw and cheekbone structure more than any product can.</p></article>
+        <article class="glass card"><span>03</span><h3>Sleep</h3><p>A consistent seven to nine hours reduces puffiness and evens skin tone.</p></article>
+        <article class="glass card"><span>04</span><h3>The right cut</h3><p>A cut matched to your proportions is the fastest visible change, every four to six weeks.</p></article>
+        <article class="glass card"><span>05</span><h3>Fit</h3><p>Tailored, well-fitting clothes outperform expensive ones. Fit is the real luxury.</p></article>
+        <article class="glass card caution"><span>06</span><h3>Decline</h3><p>Bone smashing, crash diets, unregulated peptides and SARMs. They cause harm and change nothing for the better.</p></article>
+      </div>
+    </section>
+
+    <section class="section closing">
+      <p>Clearsky describes proportion and colour to tailor advice. It is not a verdict on your worth. If worry about your appearance has become constant, talking to a doctor or counsellor is a sign of strength.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span class="wordmark">Clearsky</span>
+    <p>All analysis runs locally in your browser. Not medical advice.</p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
