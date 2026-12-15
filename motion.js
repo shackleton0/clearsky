@@ -47,7 +47,7 @@
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("loaded")));
 
   // Gentle parallax on the hero plate
-  const plate = document.querySelector(".droplet");
+  const plate = document.querySelector(".scan-frame");
   if (plate && !reduce) {
     let ticking = false;
     addEventListener("scroll", () => {
