@@ -7,7 +7,7 @@
   <meta name="description" content="A private, precise facial analysis. Geometry, skin and colour read from a single selfie, translated into a plan for one face only." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200;300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200;300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
   <script>document.documentElement.classList.add("js")</script>
   <link rel="stylesheet" href="styles.css" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><radialGradient id='g' cx='.35' cy='.3'><stop offset='0' stop-color='white'/><stop offset='1' stop-color='%2393b8dc'/></radialGradient></defs><circle cx='32' cy='32' r='28' fill='url(%23g)'/></svg>" />
@@ -27,7 +27,7 @@
     <!-- HERO -->
     <section class="hero">
       <div class="hero-copy">
-        <p class="label reveal">Facial Analysis</p>
+        <p class="label reveal">Facial Analysis Lab</p>
         <h1 class="split"><span class="line"><span>Your face,</span></span><span class="line"><span><em>read with precision.</em></span></span></h1>
         <p class="lede reveal" style="--d:.25s">Fourteen measurements of geometry and proportion. A skin and colour reading taken from the pixels themselves. Millimetre sizing calibrated to your iris. Every recommendation is ranked for one face only: yours.</p>
         <div class="hero-actions reveal" style="--d:.35s">
@@ -42,34 +42,18 @@
       </div>
 
       <div class="hero-visual" aria-hidden="true">
-        <figure class="plate reveal" style="--d:.35s">
-          <div class="plate-head"><span>Sample reading</span><span>Frontal, levelled</span></div>
-          <div class="plate-body">
-            <svg viewBox="0 0 300 400" class="mesh">
-              <g class="guides" fill="none" stroke="currentColor" stroke-width=".8" stroke-dasharray="2 5">
-                <path d="M150 40V352" /><path d="M48 168H252M64 236H236" />
-              </g>
-              <g class="lines" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
-                <path pathLength="1" d="M150 52C214 52 246 112 246 182C246 268 200 340 150 340C100 340 54 268 54 182C54 112 86 52 150 52Z" />
-                <path pathLength="1" d="M96 172C108 162 126 162 136 172C126 180 108 180 96 172Z" />
-                <path pathLength="1" d="M164 172C174 162 192 162 204 172C192 180 174 180 164 172Z" />
-                <path pathLength="1" d="M92 152C106 144 124 144 138 150" />
-                <path pathLength="1" d="M162 150C176 144 194 144 208 152" />
-                <path pathLength="1" d="M142 178L136 232C144 240 156 240 164 232L158 178" />
-                <path pathLength="1" d="M118 270C134 262 166 262 182 270C166 282 134 282 118 270Z" />
-              </g>
-              <g class="points" fill="currentColor">
-                <circle cx="150" cy="52" r="2.4" /><circle cx="150" cy="340" r="2.4" /><circle cx="54" cy="182" r="2.4" /><circle cx="246" cy="182" r="2.4" />
-                <circle cx="96" cy="172" r="2" /><circle cx="136" cy="172" r="2" /><circle cx="164" cy="172" r="2" /><circle cx="204" cy="172" r="2" />
-                <circle cx="136" cy="232" r="2" /><circle cx="164" cy="232" r="2" /><circle cx="118" cy="270" r="2" /><circle cx="182" cy="270" r="2" />
-              </g>
-            </svg>
-            <div class="scanline"></div>
+        <figure class="lab reveal" style="--d:.3s">
+          <div class="lab-head">
+            <span class="lab-live"><i></i>Live mesh</span>
+            <span>CS&#8209;01 &nbsp;/&nbsp; Frontal</span>
           </div>
-          <dl class="readouts">
+          <div class="lab-screen">
+            <canvas id="faceCanvas"></canvas>
+          </div>
+          <dl class="lab-readouts">
             <div><dt>Canthal tilt</dt><dd><span data-count="4.2" data-decimals="1" data-prefix="+">+4.2</span>°</dd></div>
-            <div><dt>Undertone</dt><dd>Cool <i class="dot" style="--c:#e8c9b8"></i></dd></div>
-            <div><dt>Frame width</dt><dd><span data-count="138">138</span> mm</dd></div>
+            <div><dt>Symmetry</dt><dd><span data-count="96.4" data-decimals="1">96.4</span>%</dd></div>
+            <div><dt>Face width</dt><dd><span data-count="138">138</span> mm</dd></div>
           </dl>
         </figure>
       </div>
@@ -251,6 +235,7 @@
   </footer>
 
   <script src="motion.js" defer></script>
+  <script src="face.js" defer></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
