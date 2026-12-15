@@ -200,6 +200,20 @@ a { color: inherit; text-decoration: none; }
 @media (max-width: 1000px) { .method { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 600px) { .method { grid-template-columns: 1fr; } }
 
+/* ---------- Process ---------- */
+.process { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: none; position: relative; }
+.pstep { display: flex; flex-direction: column; }
+.pstep-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px; }
+.pstep-num { font-weight: 200; font-size: 2.8rem; line-height: 1; color: var(--azure); }
+.pstep-icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: #eef4fb; color: var(--steel); }
+.pstep-icon svg { width: 22px; height: 22px; }
+.pstep h3 { margin-bottom: 12px; }
+.pstep p { color: var(--ink-2); margin: 0 0 22px; font-size: .95rem; flex: 1; }
+.pstep-tag { align-self: flex-start; font-size: .7rem; font-weight: 500; letter-spacing: .06em; color: var(--steel); background: #f1f6fc; padding: 6px 12px; border-radius: 999px; }
+.process-note { margin: 28px 0 0; text-align: center; color: var(--ink-3); font-size: .9rem; }
+@media (max-width: 1000px) { .process { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .process { grid-template-columns: 1fr; } }
+
 /* ---------- Studio ---------- */
 .studio { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(28px, 4vw, 64px); padding: 22px; --r: 40px; }
 @media (max-width: 900px) { .studio { grid-template-columns: 1fr; } }

@@ -4,7 +4,7 @@
   const root = document.documentElement;
 
   // Stagger siblings inside grids so cards arrive one after another
-  document.querySelectorAll(".method, .principles").forEach((grid) => {
+  document.querySelectorAll(".method, .principles, .process").forEach((grid) => {
     [...grid.querySelectorAll(".reveal")].forEach((el, i) => el.style.setProperty("--d", `${i * 0.08}s`));
   });
 
