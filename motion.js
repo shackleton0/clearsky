@@ -1,0 +1,62 @@
+// Clearsky — motion. Independent of the analysis model so the page animates even while it loads.
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const root = document.documentElement;
+
+  // Stagger siblings inside grids so cards arrive one after another
+  document.querySelectorAll(".method, .principles").forEach((grid) => {
+    [...grid.querySelectorAll(".reveal")].forEach((el, i) => el.style.setProperty("--d", `${i * 0.08}s`));
+  });
+
+  // Count numbers up from zero
+  const countUp = (el) => {
+    const end = parseFloat(el.dataset.count);
+    const dec = parseInt(el.dataset.decimals || "0", 10);
+    const pre = el.dataset.prefix || "";
+    if (reduce) { el.textContent = pre + end.toFixed(dec); return; }
+    const dur = 1600, t0 = performance.now();
+    const ease = (t) => 1 - Math.pow(1 - t, 4);
+    const tick = (now) => {
+      const t = Math.min(1, (now - t0) / dur);
+      el.textContent = pre + (end * ease(t)).toFixed(dec);
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    el.textContent = pre + (0).toFixed(dec);
+    requestAnimationFrame(tick);
+  };
+
+  const show = (el) => {
+    el.classList.add("in");
+    el.querySelectorAll("[data-count]").forEach((n) => setTimeout(() => countUp(n), 250));
+  };
+
+  if (!("IntersectionObserver" in window) || reduce) {
+    document.querySelectorAll(".reveal").forEach(show);
+  } else {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        show(en.target);
+        io.unobserve(en.target);
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
+    document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+  }
+
+  // Page entrance (headline lines, nav)
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("loaded")));
+
+  // Gentle parallax on the hero plate
+  const plate = document.querySelector(".plate");
+  if (plate && !reduce) {
+    let ticking = false;
+    addEventListener("scroll", () => {
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(() => {
+        const y = Math.min(scrollY, 900);
+        plate.style.setProperty("--py", `${y * -0.06}px`);
+        ticking = false;
+      });
+    }, { passive: true });
+  }
+})();
