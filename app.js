@@ -4,6 +4,7 @@ import { analyzeFace } from "./analysis.js";
 import { buildReport, measurementTable, skinTable } from "./engine.js";
 import { harmony, renderHarmony } from "./harmony.js";
 import { initProgress, refreshProgress, saveScan } from "./progress.js";
+import { initPreview } from "./preview.js";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage"), video = $("video"), photo = $("photo");
@@ -262,7 +263,9 @@ function renderReport(r) {
 }
 
 function renderRecommendations(r) {
-  renderHarmony($("harmony"), harmony(r, stylePref));
+  const hm = harmony(r, stylePref);
+  renderHarmony($("harmony"), hm);
+  try { initPreview($("preview"), r, hm); } catch (e) { console.error(e); }
   const rep = buildReport(r, stylePref);
   $("shapeName").textContent = rep.shape.name;
   $("shapePath").setAttribute("d", rep.shape.path);
