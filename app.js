@@ -2,6 +2,7 @@
 import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 import { analyzeFace } from "./analysis.js";
 import { buildReport, measurementTable, skinTable } from "./engine.js";
+import { harmony, renderHarmony } from "./harmony.js";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage"), video = $("video"), photo = $("photo");
@@ -195,6 +196,7 @@ function renderReport(r) {
 }
 
 function renderRecommendations(r) {
+  renderHarmony($("harmony"), harmony(r, stylePref));
   const rep = buildReport(r, stylePref);
   $("shapeName").textContent = rep.shape.name;
   $("shapePath").setAttribute("d", rep.shape.path);
