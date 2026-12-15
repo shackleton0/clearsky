@@ -12,7 +12,7 @@ const WEIGHTS = {
   "Upper third": 3, "Middle third": 3, "Lower third": 4,
   "Canthal tilt": 4, "Width-to-height": 4, "Eye spacing": 3, "Eye openness": 3,
   "Brow position": 3, "Nose width": 3, "Mouth width": 2, "Lip balance": 2,
-  "Chin to philtrum": 3, "Jaw contour": 5,
+  "Chin to philtrum": 3, "Jaw contour": 3.5,
 };
 // Skin: points lost per level (0 = none, 1 = mild, 2 = pronounced).
 const SKIN = {
@@ -49,9 +49,14 @@ export function harmony(r, pref = "neutral") {
   const drags = [];
 
   // ---- Proportion penalties
+  // Readings inside this tolerance of the range are treated as measurement noise.
+  const TOL = { "Jaw contour": 3, "Canthal tilt": 0.8 };
+  const unscored = rows.filter((m) => m.status === "Check").map((m) => m.label);
   for (const m of rows) {
-    if (m.status === "Within") continue;
-    const edge = m.status === "Below" ? m.range[0] : m.range[1];
+    if (m.status === "Within" || m.status === "Check") continue;
+    const t = TOL[m.label] || 0;
+    if (m.value >= m.range[0] - t && m.value <= m.range[1] + t) continue;
+    const edge = m.status === "Below" ? m.range[0] - t : m.range[1] + t;
     const lim = m.status === "Below" ? m.min : m.max;
     const dev = clamp(Math.abs(m.value - edge) / Math.abs(edge - lim), 0, 1);
     const pts = WEIGHTS[m.label] * 1.7 * Math.pow(dev, 0.6);
@@ -89,7 +94,7 @@ export function harmony(r, pref = "neutral") {
   add("Haircut matched to your proportions", "Your top-ranked cuts below are chosen to balance forehead height and face width.", ["Upper third", "Width-to-height"], 0.35, 0.6, "Next haircut", 2);
   add("Brow shape and position", "Clean up beneath the brow, keep the top line full, and finish the tail at or above the outer eye corner.", ["Brow position", "Canthal tilt"], 0.3, 0.5, "1 week");
   if (masc && lostBy("Lower third", "Chin to philtrum", "Jaw contour") > 0) add("Beard shaped to your lower face", "Your top-ranked beard below adds or trims length where your chin and jaw need it.", ["Lower third", "Chin to philtrum", "Jaw contour"], 0.3, 0.5, "4–8 weeks", 2);
-  if (r.geo.jawAngle > 136) add("Lower body fat, if you have it to lose", "A softer jaw angle is often fat, not bone. Lose it slowly through food and training, not crash diets. Skip this if you're already lean.", ["Jaw contour"], 0.25, 0.55, "3–6 months", 2);
+  if (r.geo.jawAngle > 145 && !r.geo.jawUncertain) add("Lower body fat, if you have it to lose", "A softer jaw angle is often fat, not bone. Lose it slowly through food and training, not crash diets. Skip this if you're already lean.", ["Jaw contour"], 0.25, 0.55, "3–6 months", 2);
   add("Frames sized to your face", "Use the frame size and bridge in your Recommendations; a well-fitted frame visually corrects eye spacing.", ["Eye spacing", "Canthal tilt"], 0.2, 0.4, "Today");
 
   fixes.sort((a, b) => b.gain[1] - a.gain[1]);
@@ -97,10 +102,10 @@ export function harmony(r, pref = "neutral") {
   const gLo = top.reduce((t, f) => t + f.gain[0], 0), gHi = top.reduce((t, f) => t + f.gain[1], 0);
   const potential = [Math.min(99, score + gLo), Math.min(99, score + gHi)];
 
-  const margin = clamp(Math.round((100 - r.confidence) / 8) + 2, 2, 8);
-  const band = score >= 88 ? "Highly balanced" : score >= 78 ? "Balanced" : score >= 66 ? "Some imbalance" : "Notable imbalance";
+  const margin = clamp(Math.round((100 - r.confidence) / 8) + 2 + (unscored.length ? 3 : 0), 2, 10);
+  const band = unscored.length ? "Provisional" : score >= 88 ? "Highly balanced" : score >= 78 ? "Balanced" : score >= 66 ? "Some imbalance" : "Notable imbalance";
   const fixed = drags.filter((d) => d.fixed);
-  return { score, band, margin, potential, drags: drags.slice(0, 6), fixes: top, fixed, lost: r1(lost) };
+  return { score, band, margin, potential, drags: drags.slice(0, 6), fixes: top, fixed, lost: r1(lost), unscored, pose: r.pose || {} };
 }
 
 export function renderHarmony(el, h) {
@@ -137,5 +142,6 @@ export function renderHarmony(el, h) {
       </div>
     </div>
     ${h.fixed.length ? `<p class="h-fixed"><b>Fixed features:</b> ${h.fixed.map((d) => d.key.toLowerCase()).join(", ")} come from bone structure. They stay in your score because the score is honest, but there is no safe shortcut to change them, so the advice is to style around them.</p>` : ""}
+    ${h.unscored.length ? `<p class="h-unscored"><b>Not scored this time:</b> ${h.unscored.map((k) => k.toLowerCase()).join(", ")}. ${h.pose.pitch && Math.abs(h.pose.pitch) > 7 ? `Your head was tilted about ${Math.abs(h.pose.pitch).toFixed(0)}° up or down, which changes how the jaw and lower face project.` : ""}${h.pose.tooClose ? " The camera was close enough to distort the jaw and nose." : ""} Retake with your chin level and the phone at arm's length, at eye height, for a full score.</p>` : ""}
     <p class="h-note">Harmony measures how close your proportions and skin readings sit to typical reference ranges. It is not a rating of attractiveness, which depends on expression, style and taste that no photo measures. Potential gains are estimates. ±${h.margin} reflects this photo's capture quality.</p>`;
 }

@@ -104,7 +104,8 @@ export function measurementTable(g, sc) {
     rows.push({ label: "Pupillary distance", note: "Iris-calibrated estimate", value: sc.pd, fmt: f(sc.pd, 1), unit: " mm", range: [57, 70], min: 50, max: 78 });
     rows.push({ label: "Face width", note: "Cheekbone to cheekbone, iris-calibrated", value: sc.faceWidth, fmt: f(sc.faceWidth, 0), unit: " mm", range: [124, 148], min: 110, max: 165 });
   }
-  return rows.map((r) => ({ ...r, status: r.value < r.range[0] ? "Below" : r.value > r.range[1] ? "Above" : "Within" }));
+  const unc = new Set(g.uncertain || []);
+  return rows.map((r) => ({ ...r, status: unc.has(r.label) ? "Check" : r.value < r.range[0] ? "Below" : r.value > r.range[1] ? "Above" : "Within" }));
 }
 
 export function skinTable(s) {
@@ -142,6 +143,10 @@ function needs(g) {
   why.crisp = N.crisp > 0 ? `jaw contour ${f(g.jawAngle, 0)}° reads soft; crisp lines create a jaw edge` : `jaw contour ${f(g.jawAngle, 0)}° is already defined`;
   N.cover = clamp(((g.jawAngle - 136) / 10 - (126 - g.jawAngle) / 10) * 0.5, -0.7, 1.2);
   why.cover = N.cover > 0 ? `a fuller beard can shape a jaw at ${f(g.jawAngle, 0)}°` : `a ${f(g.jawAngle, 0)}° jaw is worth showing, so keep coverage light`;
+  if (g.jawUncertain) {
+    why.crisp = why.cover = "your jaw could not be measured reliably in this photo";
+    why.soft = `jaw ÷ cheekbone ${f(g.jawToCheek)}`;
+  }
   return { N, why };
 }
 
@@ -160,7 +165,9 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // ---------- Report ----------
 export function buildReport(r, pref) {
-  const { geo: g, skin: s, scale: sc, colour: col } = r;
+  const { skin: s, scale: sc, colour: col } = r;
+  // An unreliable jaw reading is treated as neutral so it never drives advice.
+  const g = r.geo.jawUncertain ? { ...r.geo, jawAngle: 130 } : r.geo;
   const shape = SHAPES[g.shape];
   const masc = pref !== "fem", fem = pref !== "masc";
   const { N, why } = needs(g);

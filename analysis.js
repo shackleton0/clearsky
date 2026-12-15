@@ -67,7 +67,7 @@ function patch(img, c, r, detectShine = false) {
 export function analyzeFace(image, landmarks) {
   const W = image.naturalWidth || image.videoWidth || image.width;
   const H = image.naturalHeight || image.videoHeight || image.height;
-  const raw = landmarks.map((p) => ({ x: p.x * W, y: p.y * H }));
+  const raw = landmarks.map((p) => ({ x: p.x * W, y: p.y * H, z: (p.z || 0) * W }));
 
   // Align: rotate so the eye line is level and scale to a fixed face width
   const roll = Math.atan2(raw[263].y - raw[33].y, raw[263].x - raw[33].x);
@@ -99,6 +99,27 @@ export function analyzeFace(image, landmarks) {
   const yaw = Math.abs(A[1].x - lerp(A[234], A[454], 0.5).x) / FACE_W;
   const issues = [];
   let confidence = 100;
+
+  // Head pitch from landmark depth. A level head reads about +11.5°; every 10° of tilt
+  // moves the 2D jaw angle by ~5° and the lower third by ~2 points, so those readings
+  // are held back from scoring when the head is tilted or the lens is too close.
+  const hasDepth = raw.some((p) => p.z !== 0);
+  const pitch = hasDepth ? deg(Math.atan2(raw[152].z - raw[10].z, raw[152].y - raw[10].y)) - 11.5 : 0;
+  const tooClose = rawFaceW / W > 0.62;
+  const pitchBad = Math.abs(pitch) > 7;
+  geo.uncertain = [];
+  if (pitchBad) {
+    geo.uncertain.push("Jaw contour", "Lower third", "Upper third", "Chin to philtrum");
+    confidence -= Math.min(20, Math.abs(pitch));
+    issues.push(`head tilted about ${Math.abs(pitch).toFixed(0)}° up or down, so jaw and lower-face readings were not scored. Keep your chin level and the camera at eye height`);
+  }
+  if (tooClose) {
+    geo.uncertain.push("Jaw contour", "Nose width", "Width-to-height");
+    confidence -= 10;
+    issues.push("camera very close, which distorts the nose and jaw. Hold the phone at arm's length");
+  }
+  geo.uncertain = [...new Set(geo.uncertain)];
+  geo.jawUncertain = geo.uncertain.includes("Jaw contour");
   if (Math.abs(deg(roll)) > 10) { confidence -= 8; issues.push(`head tilted ${Math.abs(deg(roll)).toFixed(0)}° (auto-corrected)`); }
   if (yaw > 0.05) { confidence -= Math.min(30, yaw * 300); issues.push("face turned slightly to one side"); }
   if (skin.lightBalance > 10) { confidence -= 12; issues.push("uneven lighting across the face"); }
@@ -106,7 +127,7 @@ export function analyzeFace(image, landmarks) {
   if (rawFaceW < 220) { confidence -= 15; issues.push("low resolution — move closer"); }
   confidence = Math.max(40, Math.round(confidence));
 
-  return { geo, skin, scale, colour, aligned: canvas, points: A, confidence, issues, roll: deg(roll) };
+  return { geo, skin, scale, colour, aligned: canvas, points: A, confidence, issues, roll: deg(roll), pose: { pitch, tooClose } };
 }
 
 function geometry(A) {

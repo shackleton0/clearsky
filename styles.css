@@ -339,6 +339,7 @@ a { color: inherit; text-decoration: none; }
 .h-tag { background: #f1f3f6; color: var(--ink-3); }
 .h-time { background: #eaf2fb; color: #3f7fc4; }
 .h-fixed { margin: 26px 0 0; font-size: .88rem; color: var(--ink-2); }
+.h-unscored { margin: 18px 0 0; padding: 14px 18px; border-radius: 14px; background: #f3f7fc; font-size: .88rem; color: var(--ink-2); }
 .h-note { margin: 14px 0 0; font-size: .8rem; color: var(--ink-3); }
 
 /* Colour */
@@ -372,6 +373,7 @@ a { color: inherit; text-decoration: none; }
 }
 .status-tag { font-size: .62rem; letter-spacing: .2em; text-transform: uppercase; text-align: right; color: var(--ink-3); }
 .status-tag.Within { color: var(--steel); }
+.status-tag.Check { color: #b07d2b; }
 @media (max-width: 680px) { .table .row { grid-template-columns: 1fr auto; } .range { grid-column: 1 / -1; } .status-tag { display: none; } }
 
 /* Skin */
@@ -460,3 +462,41 @@ a { color: inherit; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   .js .reveal, .js .nav, .js .split .line > span { opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; }
 }
+
+/* ---------- Camera: face oval, ring light, shutter ---------- */
+.cam-guide { position: absolute; inset: 0; z-index: 3; display: none; place-items: center; pointer-events: none; }
+.stage.live .cam-guide { display: grid; }
+.cam-oval {
+  width: 58%; aspect-ratio: 3 / 4; border-radius: 50%; margin-top: -6%;
+  border: 2px solid rgba(255,255,255,.92);
+  box-shadow: 0 0 0 9999px rgba(10,20,34,.42), inset 0 0 0 1px rgba(255,255,255,.25);
+  animation: ovalBreath 3.2s ease-in-out infinite;
+}
+@keyframes ovalBreath { 50% { border-color: rgba(255,255,255,.55); } }
+.cam-hint {
+  position: absolute; top: 16px; left: 50%; transform: translateX(-50%); margin: 0; white-space: nowrap;
+  padding: 7px 14px; border-radius: 999px; font-size: .74rem; font-weight: 500; color: #fff;
+  background: rgba(10,20,34,.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+@media (max-width: 520px) { .cam-hint { white-space: normal; width: 86%; text-align: center; } }
+.cam-light {
+  position: absolute; z-index: 4; right: 14px; bottom: 18px; display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 14px; border: 0; border-radius: 999px; cursor: pointer;
+  font: 500 .82rem var(--sans); color: #fff; background: rgba(10,20,34,.5);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: background .25s, color .25s;
+}
+.cam-light svg { width: 17px; height: 17px; }
+.cam-light[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 4px 14px rgba(12,26,44,.25); }
+.cam-shutter {
+  position: absolute; z-index: 4; left: 50%; bottom: 16px; transform: translateX(-50%);
+  width: 64px; height: 64px; border-radius: 50%; border: 3px solid #fff; background: transparent; cursor: pointer; padding: 0;
+}
+.cam-shutter i { display: block; width: 50px; height: 50px; margin: 4px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.cam-shutter:active i { transform: scale(.88); }
+
+/* ring light: everything around the camera view goes bright white */
+body.ringlight .studio { z-index: 1000; }
+body.ringlight .stage { box-shadow: 0 0 0 200vmax #fff; z-index: 1000; }
+body.ringlight .nav { opacity: 0; pointer-events: none; }
+body.ringlight .stage .cam-oval { box-shadow: 0 0 0 9999px rgba(255,255,255,.15), inset 0 0 0 1px rgba(255,255,255,.25); border-color: #fff; }
+body.ringlight .cam-hint { background: rgba(10,20,34,.6); }

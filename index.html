@@ -129,6 +129,15 @@
             <p class="stage-hint">Line your face up with the outline</p>
             <p class="stage-sub">Open the camera or upload a photo to start</p>
           </div>
+          <div class="cam-guide" aria-hidden="true">
+            <div class="cam-oval"></div>
+            <p class="cam-hint">Fit your face in the oval &middot; chin level &middot; phone at eye height</p>
+          </div>
+          <button type="button" class="cam-light" id="lightBtn" aria-pressed="false" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span>Light</span>
+          </button>
+          <button type="button" class="cam-shutter" id="shutterBtn" aria-label="Capture" hidden><i></i></button>
           <div class="sweep" aria-hidden="true"></div>
         </div>
 

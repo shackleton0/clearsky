@@ -41,8 +41,9 @@ camBtn.addEventListener("click", async () => {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
     video.srcObject = stream;
     await video.play();
-    stage.classList.add("mirror");
+    stage.classList.add("mirror", "live");
     show("video");
+    lightBtn.hidden = false; shutterBtn.hidden = false;
     camBtn.textContent = "Close camera";
     captureBtn.hidden = false;
     setStatus("Align your face within the frame, then capture.");
@@ -55,9 +56,23 @@ camBtn.addEventListener("click", async () => {
 function stopCamera() {
   stream?.getTracks().forEach((t) => t.stop());
   stream = null;
+  stage.classList.remove("live");
+  setLight(false);
+  lightBtn.hidden = true; shutterBtn.hidden = true;
   camBtn.textContent = "Open camera";
   captureBtn.hidden = true;
 }
+
+// Ring light: turns the screen around the camera view bright white to light the face
+const lightBtn = $("lightBtn"), shutterBtn = $("shutterBtn");
+function setLight(on) {
+  document.body.classList.toggle("ringlight", on);
+  lightBtn.setAttribute("aria-pressed", on);
+  if (on) stage.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+lightBtn.addEventListener("click", () => setLight(!document.body.classList.contains("ringlight")));
+shutterBtn.addEventListener("click", () => captureBtn.click());
+addEventListener("keydown", (e) => { if (e.key === "Escape") setLight(false); });
 
 captureBtn.addEventListener("click", () => {
   if (!video.videoWidth) return;
