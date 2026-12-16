@@ -82,13 +82,28 @@ a { color: inherit; text-decoration: none; }
   background: rgba(248, 251, 254, .72);
   -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
   border-bottom: 1px solid transparent;
-  transition: height .35s var(--ease), background .35s, border-color .35s, box-shadow .35s;
+  transition: height .5s var(--ease), top .5s var(--ease), left .5s var(--ease), right .5s var(--ease), padding .5s var(--ease), border-radius .5s var(--ease), background .5s, border-color .5s, box-shadow .5s;
 }
+/* Scrolled: the bar lifts into a floating liquid-glass capsule */
 .nav.scrolled {
-  height: 60px; background: rgba(255, 255, 255, .86);
-  border-bottom-color: rgba(12, 26, 44, .07);
-  box-shadow: 0 6px 24px -18px rgba(12, 26, 44, .35);
+  top: 10px; left: max(12px, calc((100% - 1240px) / 2)); right: max(12px, calc((100% - 1240px) / 2));
+  height: 58px; padding: 0 12px 0 24px; border-radius: 22px;
+  background: linear-gradient(180deg, rgba(255,255,255,.52), rgba(255,255,255,.30));
+  -webkit-backdrop-filter: blur(26px) saturate(210%) brightness(1.06); backdrop-filter: blur(26px) saturate(210%) brightness(1.06);
+  border: 1px solid rgba(255, 255, 255, .6);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 -1px 0 rgba(255,255,255,.35),
+    inset 0 0 0 .5px rgba(255,255,255,.4),
+    0 1px 2px rgba(12,26,44,.06),
+    0 14px 34px -14px rgba(12,26,44,.28);
 }
+.nav::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .5s;
+  background: radial-gradient(120% 140% at 15% -40%, rgba(255,255,255,.75), transparent 45%), radial-gradient(90% 120% at 90% 140%, rgba(143,192,238,.22), transparent 55%);
+}
+.nav.scrolled::before { opacity: 1; }
+.nav.scrolled .btn { padding: 9px 28px; }
 .wordmark { font-family: var(--sans); font-size: 1.65rem; font-weight: 300; letter-spacing: -.04em; line-height: 1; color: var(--ink); text-decoration: none; white-space: nowrap; }
 .wordmark span { font-weight: 200; color: #3f7fc4; }
 .nav nav { display: flex; gap: 6px; }
@@ -675,7 +690,7 @@ body.ringlight .cam-hint { background: rgba(10,20,34,.55); }
 .report-tools .btn { white-space: nowrap; }
 @media (max-width: 760px) {
   .nav { grid-template-columns: 1fr auto auto; gap: 10px; padding-top: env(safe-area-inset-top); height: calc(60px + env(safe-area-inset-top)); }
-  .nav.scrolled { height: calc(56px + env(safe-area-inset-top)); }
+  .nav.scrolled { top: calc(8px + env(safe-area-inset-top)); left: 10px; right: 10px; height: 56px; padding: 0 8px 0 18px; border-radius: 20px; }
   .wordmark { font-size: 1.45rem; }
   .nav .btn { padding: 8px 20px; min-width: 0; }
   .nav-menu { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 40px; height: 40px; border: 0; border-radius: 12px; background: rgba(12,26,44,.05); cursor: pointer; padding: 0; }

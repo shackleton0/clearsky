@@ -41,7 +41,6 @@ export function renderEssentials(el, r, rep) {
   cards.push(["Your colours", cap(pal.join(", ")),
     `Your ${col.undertone} undertone and ${col.contrast} contrast suit these near your face.` + (rep.frameTop ? ` Best glasses: ${rep.frameTop.name.toLowerCase()}.` : "")]);
 
-  cards.push(["Decline", "Shortcuts that do harm", "Bone smashing, crash diets, unregulated peptides and SARMs. They cause harm and change nothing for the better.", true]);
 
   el.innerHTML = cards.map(([t, pick, body, caution], i) => `
     <article class="glass card in${caution ? " caution" : ""}"><span>${String(i + 1).padStart(2, "0")}</span><h3>${esc(t)}</h3>${pick ? `<p class="ess-pick">${esc(pick)}</p>` : ""}<p>${esc(body)}</p></article>`).join("");
