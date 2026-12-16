@@ -307,7 +307,10 @@ export function buildReport(r, pref) {
   const tiltWord = g.canthal > 4 ? "positive" : g.canthal >= 0 ? "neutral" : "slightly negative";
   const summary = `A ${shape.name.toLowerCase()} face: ${shape.desc}. ${col.undertone === "neutral" ? "Neutral" : cap(col.undertone)} undertone, ${col.contrast} contrast${col.eye ? `, ${col.eye.name} eyes` : ""}, a ${tiltWord} canthal tilt and a symmetry index of ${f(g.symmetry, 1)}.`;
 
-  return { shape, summary, priorities, sections, colour: colourInfo, regimen: { am, pm }, hairOrder: hairRank.map((h) => h.o.name) };
+  return { shape, summary, priorities, sections, colour: colourInfo, regimen: { am, pm }, hairOrder: hairRank.map((h) => h.o.name),
+    hairTop: hairRank[0] ? { name: hairRank[0].o.name, why: hairRank[0].reasons[0] || `it fits your ${shape.name.toLowerCase()} proportions` } : null,
+    frameTop: frameRank[0] ? { name: frameRank[0].o.name, why: frameRank[0].reasons[0] || "it balances your proportions" } : null,
+    flags: { oily, dry, red, rough, dark } };
 }
 
 function contourFor(g) {

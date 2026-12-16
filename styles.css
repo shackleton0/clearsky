@@ -555,6 +555,7 @@ a { color: inherit; text-decoration: none; }
 .principles span { font-family: var(--serif); color: var(--azure); font-size: 1.3rem; display: block; margin-bottom: 22px; }
 .principles h3 { margin-bottom: 12px; }
 .principles p { color: var(--ink-2); margin: 0; }
+.principles .ess-pick { margin: -4px 0 10px; font-size: .92rem; font-weight: 500; color: #3f7fc4; }
 .principles .caution h3 { color: #8c4a4a; }
 @media (max-width: 900px) { .principles { grid-template-columns: 1fr; } }
 

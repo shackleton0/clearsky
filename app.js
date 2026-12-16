@@ -4,6 +4,7 @@ import { analyzeFace } from "./analysis.js";
 import { buildReport, measurementTable, skinTable } from "./engine.js";
 import { renderPlan, renderShop } from "./plan.js";
 import { initAiHair } from "./aihair.js";
+import { renderEssentials } from "./essentials.js";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage"), video = $("video"), photo = $("photo");
@@ -303,6 +304,7 @@ function renderReport(r) {
 function renderRecommendations(r) {
   const rep = buildReport(r, stylePref);
   try { renderPlan($("plan"), rep.regimen); renderShop($("shop"), rep.regimen); } catch (e) { console.error(e); }
+  try { renderEssentials(document.querySelector(".principles"), r, rep); } catch (e) { console.error(e); }
   try { if (r.source) initAiHair($("aiHair"), r.source.img, rep, r.source.lm, r); } catch (e) { console.error(e); }
   $("shapeName").textContent = rep.shape.name;
   $("shapePath").setAttribute("d", rep.shape.path);
