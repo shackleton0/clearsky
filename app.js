@@ -303,7 +303,7 @@ function renderReport(r) {
 function renderRecommendations(r) {
   const rep = buildReport(r, stylePref);
   try { renderPlan($("plan"), rep.regimen); renderShop($("shop"), rep.regimen); } catch (e) { console.error(e); }
-  try { if (r.source) initAiHair($("aiHair"), r.source.img, rep); } catch (e) { console.error(e); }
+  try { if (r.source) initAiHair($("aiHair"), r.source.img, rep, r.source.lm, r); } catch (e) { console.error(e); }
   $("shapeName").textContent = rep.shape.name;
   $("shapePath").setAttribute("d", rep.shape.path);
   $("summary").textContent = rep.summary;
