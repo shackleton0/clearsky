@@ -67,7 +67,7 @@ function teaser(canvas, img, lm, r, rep) {
   // crop to the same framing as their photo: head and shoulders, 4:5
   const cw = 500, ch = 625, sx = W / 2 - cw / 2, sy = 120;
   canvas.width = cw; canvas.height = ch;
-  x.filter = "blur(6px)";
+  x.filter = "blur(11px)";
   x.drawImage(sharp, sx - 8, sy - 10, cw + 16, ch + 20, 0, 0, cw, ch);
   x.filter = "none";
   return st.name;
