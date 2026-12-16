@@ -34,7 +34,7 @@ Static, no build step: GitHub Pages, Netlify or Vercel.
 
 ## Premium
 
-The AI cut preview is locked behind a blurred teaser. Unlock opens `pricing.html` (three plans, defined in `plans` in `config.js`). Visitors in US time zones see the US prices; everyone else sees CAD (`region.js`, test with `?region=US`). Make one Stripe Payment Link per plan per currency and paste each into its `url`. `premiumPreview: true` unlocks it for everyone (testing only); real unlocks need a server-side check.
+The AI cut preview is locked behind a blurred teaser. Unlock opens `pricing.html` (three plans, defined in `plans` in `config.js`). Visitors in Canadian time zones see CAD; everyone else sees USD (same numbers) (`region.js`, test with `?region=US`). Make one Stripe Payment Link per plan per currency and paste each into its `url`. `premiumPreview: true` unlocks it for everyone (testing only); real unlocks need a server-side check.
 
 ## AI hairstyle preview (Gemini)
 

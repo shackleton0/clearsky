@@ -1,17 +1,17 @@
 // Picks the pricing region from the device's time zone (no IP lookup, nothing sent anywhere).
-// US time zones get USD pricing; everyone else gets CAD. Test with ?region=US or ?region=CA.
-const US_ZONES = /^(America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Juneau|Sitka|Yakutat|Nome|Metlakatla|Adak|Boise|Detroit|Menominee|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+|Indianapolis|Louisville|Puerto_Rico)|Pacific\/Honolulu|US\/.+)$/;
+// Canadian time zones get CAD pricing; everyone else gets USD. Test with ?region=US or ?region=CA.
+const CA_ZONES = /^(America\/(Toronto|Montreal|Vancouver|Edmonton|Winnipeg|Regina|Swift_Current|Halifax|Moncton|Glace_Bay|Goose_Bay|St_Johns|Whitehorse|Dawson|Dawson_Creek|Creston|Fort_Nelson|Inuvik|Yellowknife|Iqaluit|Rankin_Inlet|Resolute|Cambridge_Bay|Pangnirtung|Atikokan|Blanc-Sablon|Nipigon|Thunder_Bay|Rainy_River)|Canada\/.+)$/;
 
 export function region() {
   const q = new URLSearchParams(location.search).get("region");
   if (q && /^(US|CA)$/i.test(q)) return q.toUpperCase();
-  try { if (US_ZONES.test(Intl.DateTimeFormat().resolvedOptions().timeZone || "")) return "US"; } catch {}
-  return "CA";
+  try { if (CA_ZONES.test(Intl.DateTimeFormat().resolvedOptions().timeZone || "")) return "CA"; } catch {}
+  return "US";
 }
 
 // Returns the plan's price, Stripe link and label for this visitor's region.
 export function localPlan(p) {
   const r = region();
-  const l = (p.prices && p.prices[r]) || p.prices.CA;
+  const l = (p.prices && p.prices[r]) || p.prices.US;
   return { ...p, price: l.price, url: l.url, currency: r === "US" ? "USD" : "CAD" };
 }
