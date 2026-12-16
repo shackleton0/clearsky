@@ -89,10 +89,8 @@ a { color: inherit; text-decoration: none; }
   border-bottom-color: rgba(12, 26, 44, .07);
   box-shadow: 0 6px 24px -18px rgba(12, 26, 44, .35);
 }
-.wordmark { font-family: var(--sans); font-size: .95rem; font-weight: 700; letter-spacing: .32em; text-transform: uppercase; color: var(--ink); text-decoration: none; white-space: nowrap; }
-.wordmark span { position: relative; font-weight: 400; background: linear-gradient(90deg, #3a78bd, #6ea8e2); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.wordmark span::after { content: ""; position: absolute; left: 0; right: .32em; bottom: -6px; height: 1.5px; border-radius: 2px; background: linear-gradient(90deg, #3f7fc4, rgba(143,192,238,0)); transform-origin: left; transition: transform .5s cubic-bezier(.2,.7,.2,1); }
-a.wordmark:hover span::after { transform: scaleX(1.6); }
+.wordmark { font-family: var(--sans); font-size: 1.45rem; font-weight: 700; letter-spacing: -.045em; line-height: 1; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.wordmark span { font-weight: 300; color: #3f7fc4; }
 .nav nav { display: flex; gap: 6px; }
 .nav nav a {
   position: relative; padding: 8px 14px; border-radius: 8px;
@@ -656,8 +654,7 @@ body.ringlight .cam-hint { background: rgba(10,20,34,.6); }
 @media (max-width: 760px) {
   .nav { grid-template-columns: 1fr auto auto; gap: 10px; padding-top: env(safe-area-inset-top); height: calc(60px + env(safe-area-inset-top)); }
   .nav.scrolled { height: calc(56px + env(safe-area-inset-top)); }
-  .wordmark { font-size: .82rem; letter-spacing: .26em; }
-  .wordmark span::after { right: .26em; bottom: -5px; }
+  .wordmark { font-size: 1.3rem; }
   .nav .btn { padding: 8px 20px; min-width: 0; }
   .nav-menu { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 40px; height: 40px; border: 0; border-radius: 12px; background: rgba(12,26,44,.05); cursor: pointer; padding: 0; }
   .nav-menu i { display: block; width: 16px; height: 1.6px; border-radius: 2px; background: var(--ink); transition: transform .3s var(--ease); }
