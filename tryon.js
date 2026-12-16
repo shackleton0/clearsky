@@ -113,14 +113,16 @@ function hairPath(st, a) {
   if (short) {
     p.lineTo(a.templeR.x - 0.01 * u, lenY);
     p.lineTo(a.templeR.x - 0.015 * u, a.templeY);
-    p.quadraticCurveTo(a.templeR.x - 0.03 * u, hairY + 0.06 * u, cx + 0.4 * u, hairY + 0.03 * u);
+    p.lineTo(a.templeR.x - 0.035 * u, hairY + 0.07 * u);
+    p.quadraticCurveTo(a.templeR.x - 0.06 * u, hairY + 0.02 * u, cx + 0.4 * u, hairY + 0.03 * u);
   } else {
     if (lenY > a.chinY) p.lineTo(a.faceR.at(-1).x + inset + 0.07 * u, lenY);
     a.faceR.filter((q) => q.y < lenY - 2).sort((m, n) => n.y - m.y).forEach((q) => p.lineTo(q.x + inset, q.y));
   }
   fringe(p, st, a, (v) => cx + v * u, (v) => hairY + v * u);
   if (short) {
-    p.quadraticCurveTo(a.templeL.x + 0.03 * u, hairY + 0.06 * u, a.templeL.x + 0.015 * u, a.templeY);
+    p.quadraticCurveTo(a.templeL.x + 0.06 * u, hairY + 0.02 * u, a.templeL.x + 0.035 * u, hairY + 0.07 * u);
+    p.lineTo(a.templeL.x + 0.015 * u, a.templeY);
     p.lineTo(a.templeL.x + 0.01 * u, lenY);
   } else {
     a.faceL.filter((q) => q.y < lenY - 2).sort((m, n) => m.y - n.y).forEach((q) => p.lineTo(q.x - inset, q.y));
@@ -167,6 +169,9 @@ function eraseHair(base, a, lenY) {
   mx.globalCompositeOperation = "destination-out";
   faceRegion(mx, a); mx.fill();
   mx.lineWidth = 0.08 * a.u; mx.lineJoin = "round"; mx.stroke(); // grow the protected face a little past the blur
+  // never paint out the forehead and temples: any spot the new cut leaves uncovered shows the real photo
+  mx.beginPath(); mx.moveTo(a.templeL.x + 0.02 * a.u, a.templeY); mx.lineTo(a.templeL.x + 0.05 * a.u, a.hairY + 0.01 * a.u);
+  mx.lineTo(a.templeR.x - 0.05 * a.u, a.hairY + 0.01 * a.u); mx.lineTo(a.templeR.x - 0.02 * a.u, a.templeY); mx.closePath(); mx.fill();
   // keep the ears and everything from the jaw down
   for (const e of [a.earL, a.earR]) { mx.beginPath(); mx.ellipse(e.x + Math.sign(e.x - a.cx) * 0.06 * a.u, e.y - 0.02 * a.u, 0.11 * a.u, 0.2 * a.u, 0, 0, Math.PI * 2); mx.fill(); }
   mx.fillRect(0, a.jawY - 0.05 * a.u, TW, TH);
@@ -188,102 +193,153 @@ function eraseHair(base, a, lenY) {
 }
 
 // ---------- strands ----------
-function paintHair(out, st, a, colour, seed) {
+// Hair is rendered the way strand-based renderers approximate it on a budget:
+//  1. a flow field gives the strand direction at every pixel (from the crown or part, falling with gravity)
+//  2. line-integral convolution smears noise along that flow → fine, dense, aligned strands
+//  3. a height field from the hair silhouette gives a surface normal for soft volume shading
+//  4. a Kajiya–Kay-style specular term gives the curved highlight band real hair shows
+//  5. edges get strand-shaped transparency and long hair gets uneven, layered ends
+const texCache = new Map();
+function strandTexture(st, a, seed) {
+  const key = st.id;
+  if (texCache.has(key) && texCache.get(key).a === a) return texCache.get(key);
   const { p, lenY, short, crownY, hw } = hairPath(st, a);
-  const L = document.createElement("canvas"); L.width = TW; L.height = TH;
-  const x = L.getContext("2d");
-  const [r, g, b] = colour, shade = (k, al) => `rgba(${Math.round(r * k)},${Math.round(g * k)},${Math.round(b * k)},${al})`;
-  const top = crownY;
+  // masks: sharp, slightly soft, and a wide blur used as a height field
+  const mk = (blur) => { const c = document.createElement("canvas"); c.width = TW; c.height = TH; const x = c.getContext("2d", { willReadFrequently: true }); if (blur) x.filter = `blur(${blur}px)`; x.fillStyle = "#fff"; x.fill(p); return x.getImageData(0, 0, TW, TH).data; };
+  const m0 = mk(0), m1 = mk(2.6), mH = mk(16);
+  let x0 = TW, x1 = 0, y0 = TH, y1 = 0;
+  for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) if (m1[(y * TW + x) * 4 + 3] > 2) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  x0 = Math.max(1, x0 - 2); y0 = Math.max(1, y0 - 2); x1 = Math.min(TW - 2, x1 + 2); y1 = Math.min(TH - 2, y1 + 2);
 
-  // base mass with soft shading: darker at the roots and sides, a highlight band near the crown
-  x.save(); x.clip(p);
-  const gr = x.createLinearGradient(0, top, 0, lenY);
-  gr.addColorStop(0, shade(0.8, 1)); gr.addColorStop(0.3, shade(0.9, 1)); gr.addColorStop(0.6, shade(0.72, 1)); gr.addColorStop(1, shade(0.6, 1));
-  x.fillStyle = gr; x.fillRect(0, 0, TW, TH);
-  const side = x.createRadialGradient(a.cx, a.hairY, a.u * 0.2, a.cx, a.hairY, a.u * 0.75);
-  side.addColorStop(0, "rgba(0,0,0,0)"); side.addColorStop(1, "rgba(0,0,0,0.28)");
-  x.fillStyle = side; x.fillRect(0, 0, TW, TH);
-
-  // strands follow the cut's direction
-  const rnd = rng(seed), bounds = { x0: a.cx - 0.8 * a.u, x1: a.cx + 0.8 * a.u, y0: top - 4, y1: lenY };
-  const origin = st.flow === "front" ? { x: a.cx, y: a.hairY + 0.2 * a.u } : st.flow === "part" ? { x: a.cx + 0.22 * a.u, y: a.hairY - st.vol * 0.75 * a.u } : { x: a.cx, y: a.hairY - st.vol * 0.55 * a.u };
-  const dir = (px, py) => {
+  // flow field on a 4px grid
+  const origin = st.flow === "front" ? { x: a.cx, y: a.hairY + 0.22 * a.u } : st.flow === "part" ? { x: a.cx + 0.2 * a.u, y: crownY - 0.1 * a.u } : { x: a.cx, y: crownY - 0.18 * a.u };
+  const dirAt = (px, py) => {
     let dx = px - origin.x, dy = py - origin.y;
-    if (st.flow === "front") { dy = Math.min(dy, -Math.abs(dx) * 0.2 - 4); }
-    if (py > a.templeY) { const k = Math.min(1, (py - a.templeY) / (0.4 * a.u)); dx *= 1 - k * 0.85; dy = dy * (1 - k) + Math.abs(dy + 1) * k + 20 * k; }
+    if (st.flow === "front") dy = Math.min(dy, -Math.abs(dx) * 0.25 - 6);
+    // below the temples hair falls with gravity
+    if (py > a.templeY - 0.05 * a.u && !(st.flow === "front" && py < a.hairY)) {
+      const k = Math.min(1, (py - a.templeY + 0.05 * a.u) / (0.35 * a.u));
+      const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
+      dx = dx * (1 - k) + Math.sign(px - a.cx) * 0.12 * k; dy = dy * (1 - k) + 1 * k;
+    }
     const n = Math.hypot(dx, dy) || 1; return [dx / n, dy / n];
   };
-  const count = st.tex === "stubble" ? 0 : Math.round(3500 + st.strand * 6000);
-  const segLen = Math.max(4, st.strand * a.u * 0.28);
-  for (let i = 0; i < count; i++) {
-    const px = bounds.x0 + rnd() * (bounds.x1 - bounds.x0), py = bounds.y0 + rnd() * (bounds.y1 - bounds.y0);
-    if (!x.isPointInPath(p, px, py)) continue;
-    const tone = rnd() < 0.3 ? 0.5 + rnd() * 0.3 : 0.9 + rnd() * 0.55;
-    x.strokeStyle = shade(tone, 0.12 + rnd() * 0.28); x.lineWidth = 0.35 + rnd() * 0.7;
-    x.beginPath(); x.moveTo(px, py);
-    let qx = px, qy = py, [vx, vy] = dir(px, py);
-    const wave = st.tex === "wavy" ? 0.5 : st.tex === "textured" ? 0.35 : 0.12;
-    for (let s = 0; s < 4; s++) {
-      const [nx, ny] = dir(qx, qy), j = (rnd() - 0.5) * wave;
-      vx = vx * 0.5 + nx * 0.5 - ny * j; vy = vy * 0.5 + ny * 0.5 + nx * j;
-      const n = Math.hypot(vx, vy) || 1; vx /= n; vy /= n;
-      qx += vx * segLen; qy += vy * segLen; x.lineTo(qx, qy);
-    }
-    x.stroke();
-  }
-  // short hair and buzz cuts: fine stubble grain
-  if (short) {
-    const grain = st.tex === "stubble" ? 9000 : 3500;
-    for (let i = 0; i < grain; i++) {
-      const px = bounds.x0 + rnd() * (bounds.x1 - bounds.x0), py = bounds.y0 + rnd() * (bounds.y1 - bounds.y0);
-      if (!x.isPointInPath(p, px, py)) continue;
-      x.fillStyle = shade(0.45 + rnd() * 0.9, 0.35); x.fillRect(px, py, 1.2, 1.2);
-    }
-  }
-  // soft sheen across the upper hair, the way light catches it
-  x.globalCompositeOperation = "soft-light";
-  const sh = x.createRadialGradient(a.cx - 0.12 * a.u, top + (a.hairY - top) * 0.45, 2, a.cx - 0.12 * a.u, top + (a.hairY - top) * 0.45, hw * a.u * 0.9);
-  sh.addColorStop(0, "rgba(255,255,255,0.55)"); sh.addColorStop(1, "rgba(255,255,255,0)");
-  x.fillStyle = sh; x.fillRect(0, 0, TW, TH);
-  x.globalCompositeOperation = "source-over";
-  x.restore();
+  const G = 4, gw = Math.ceil(TW / G) + 1, gh = Math.ceil(TH / G) + 1, FX = new Float32Array(gw * gh), FY = new Float32Array(gw * gh);
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const [dx, dy] = dirAt(i * G, j * G); FX[j * gw + i] = dx; FY[j * gw + i] = dy; }
+  const flow = (x, y) => {
+    const gx = Math.max(0, Math.min(gw - 1.001, x / G)), gy = Math.max(0, Math.min(gh - 1.001, y / G)), i = gx | 0, j = gy | 0, fx = gx - i, fy = gy - j, k = j * gw + i;
+    const vx = (FX[k] * (1 - fx) + FX[k + 1] * fx) * (1 - fy) + (FX[k + gw] * (1 - fx) + FX[k + gw + 1] * fx) * fy;
+    const vy = (FY[k] * (1 - fx) + FY[k + 1] * fx) * (1 - fy) + (FY[k + gw] * (1 - fx) + FY[k + gw + 1] * fx) * fy;
+    const n = Math.hypot(vx, vy) || 1; return [vx / n, vy / n];
+  };
 
-  // wispy outer edge: fine strands that cross the outline, so it never reads as a cut-out
+  // noise: fine white noise for strands plus soft clumps so strands group like real hair
+  const rnd = rng(seed), N = new Float32Array(TW * TH);
+  for (let i = 0; i < N.length; i++) N[i] = rnd();
+  const C = new Float32Array(TW * TH);
+  { const cc = document.createElement("canvas"); cc.width = TW / 8; cc.height = TH / 8; const cx = cc.getContext("2d"); const id = cx.createImageData(cc.width, cc.height); for (let i = 0; i < id.data.length; i += 4) { const v = rnd() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } cx.putImageData(id, 0, 0);
+    const big = document.createElement("canvas"); big.width = TW; big.height = TH; const bx = big.getContext("2d", { willReadFrequently: true }); bx.imageSmoothingEnabled = true; bx.filter = "blur(3px)"; bx.drawImage(cc, 0, 0, TW, TH); const bd = bx.getImageData(0, 0, TW, TH).data; for (let i = 0; i < C.length; i++) C[i] = bd[i * 4] / 255; }
+
+  // line-integral convolution along the flow
+  const L = st.tex === "stubble" ? 1 : short ? 13 : st.strand > 0.4 ? 22 : 16;
+  const lic = new Float32Array(TW * TH), out = { lic, m0, m1, mH, x0, x1, y0, y1, lenY, short, crownY, hw, flow, p, a };
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = y * TW + x; if (m1[i * 4 + 3] < 2) continue;
+    const cw = st.tex === "stubble" ? 0 : short ? 0.15 : 0.25;
+    let sum = N[i] * (1 - cw) + C[i] * cw, w = 1;
+    for (const sg of [1, -1]) {
+      let px = x + 0.5, py = y + 0.5;
+      for (let k = 1; k <= L; k++) {
+        const [vx, vy] = flow(px, py); px += vx * sg; py += vy * sg;
+        const xi = px | 0, yi = py | 0; if (xi < 0 || yi < 0 || xi >= TW || yi >= TH) break;
+        const wk = 1 - k / (L + 1), j = yi * TW + xi;
+        sum += (N[j] * (1 - cw) + C[j] * cw) * wk; w += wk;
+      }
+    }
+    lic[i] = sum / w;
+  }
+  texCache.set(key, out);
+  return out;
+}
+
+function paintHair(outCanvas, st, a, colour, seed) {
+  const T = strandTexture(st, a, seed);
+  const K = st.tex === "stubble" ? 1.6 : T.short ? 3.2 : 4;
+  const { lic, m1, mH, x0, x1, y0, y1, lenY, short, crownY, flow, p } = T;
+  const ctx = outCanvas.getContext("2d", { willReadFrequently: true });
+
+  // buzz cuts: a scalp in the person's own skin tone under the stubble
+  if (st.tex === "stubble") {
+    const sk = ctx.getImageData(Math.round(a.cx - 12), Math.round(a.hairY + 0.12 * a.u), 24, 12).data;
+    let r = 0, g = 0, b = 0; for (let i = 0; i < sk.length; i += 4) { r += sk[i]; g += sk[i + 1]; b += sk[i + 2]; }
+    const n = sk.length / 4; ctx.save(); ctx.filter = "blur(2px)";
+    ctx.fillStyle = `rgb(${Math.round(r / n * 0.9)},${Math.round(g / n * 0.86)},${Math.round(b / n * 0.84)})`; ctx.fill(p); ctx.restore();
+  }
+  // soft contact shadow under the hair onto skin and neck
+  ctx.save(); ctx.filter = "blur(9px)"; ctx.globalAlpha = short ? 0.18 : 0.28; ctx.translate(0, 7); ctx.fillStyle = "#1a1210"; ctx.fill(p); ctx.restore();
+
+  const img = ctx.getImageData(0, 0, TW, TH), d = img.data;
+  const [r0, g0, b0] = colour;
+  const lum = (0.3 * r0 + 0.59 * g0 + 0.11 * b0) / 255;
+  // lighter hair shows a softer, wider highlight; dark hair a tighter, brighter one relative to its base
+  const specPow = 30 + (1 - lum) * 50, specAmt = 0.35 + (1 - lum) * 0.25;
+  const Lx = -0.35, Ly = -0.62, Lz = 0.7, Hn = Math.hypot(Lx, Ly, Lz + 1), Hx = Lx / Hn, Hy = Ly / Hn, Hz = (Lz + 1) / Hn;
+  const rnd = rng(seed + 3);
+  // uneven tips for long hair: a 1-D noise across x
+  const tips = new Float32Array(TW); { let v = 0.5; for (let x = 0; x < TW; x++) { v += (rnd() - 0.5) * 0.35; v = Math.max(0, Math.min(1, v)); tips[x] = v; } }
+  const fadeTop = a.templeY - 0.1 * a.u * st.fade, fadeBot = a.earY + 0.02 * a.u;
+
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = y * TW + x, k4 = i * 4;
+    let al = m1[k4 + 3] / 255; if (al < 0.01) continue;
+    // strand value: stretch the convolved noise back to full contrast
+    const sv = Math.max(0, Math.min(1, 0.5 + (lic[i] - 0.5) * K));
+    // height field → normal
+    const h = mH[k4 + 3] / 255;
+    const hx = (mH[k4 + 4 + 3] - mH[k4 - 4 + 3]) / 255, hy = (mH[k4 + TW * 4 + 3] - mH[k4 - TW * 4 + 3]) / 255;
+    let nx = -hx * 6, ny = -hy * 6, nz = 1; const nn = Math.hypot(nx, ny, nz); nx /= nn; ny /= nn; nz /= nn;
+    const diff = Math.max(0, nx * Lx + ny * Ly + nz * Lz);
+    // tangent along the strand, projected onto the surface
+    const [tx0, ty0] = flow(x, y); const td = tx0 * nx + ty0 * ny; let tx = tx0 - td * nx, ty = ty0 - td * ny, tz = -td * nz; const tn = Math.hypot(tx, ty, tz) || 1; tx /= tn; ty /= tn; tz /= tn;
+    const th = tx * Hx + ty * Hy + tz * Hz, spec = Math.pow(Math.max(0, Math.sqrt(1 - th * th)), specPow) * specAmt;
+    // occlusion: thinner at the edges, darker toward the inside layers and lower lengths
+    const ao = 0.55 + 0.45 * Math.min(1, h * 1.25);
+    const depth = y > a.earY ? 1 - Math.min(0.25, (y - a.earY) / (3 * a.u)) : 1;
+    const base = (0.38 + 0.72 * sv) * (0.5 + 0.58 * diff) * ao * depth;
+    const sp = spec * (0.3 + 0.8 * sv);
+    const hl = (c) => Math.min(255, c * 1.25 + 70); // highlight: lighter, less saturated than the base
+    let R = r0 * base + hl(r0) * sp, Gc = g0 * base + hl(g0) * sp, B = b0 * base + hl(b0) * sp;
+    // strand-shaped transparency at the edge, so the outline frays instead of cutting off
+    if (al < 1) al = Math.max(0, Math.min(1, al * 1.5 - 0.3 + (sv - 0.5) * 1.1));
+    // layered, uneven ends on long hair
+    if (!short) { const zone = 14 + tips[x] * 46; if (y > lenY - zone) al *= Math.max(0, Math.min(1, (lenY - y) / zone + (sv - 0.5) * 0.6)); }
+    // fades: sides thin toward the ear and go to stubble
+    if (st.fade > 0 && Math.abs(x - a.cx) > 0.42 * a.u && y > fadeTop) { const f = Math.min(1, (y - fadeTop) / (fadeBot - fadeTop)); al *= 1 - f * (0.4 + st.fade * 0.55); }
+    // stubble: dots of hair over visible scalp
+    if (st.tex === "stubble") al *= 0.35 + 0.5 * sv;
+    const g = (rnd() - 0.5) * 6; // photo grain
+    d[k4] = d[k4] * (1 - al) + Math.min(255, R + g) * al;
+    d[k4 + 1] = d[k4 + 1] * (1 - al) + Math.min(255, Gc + g) * al;
+    d[k4 + 2] = d[k4 + 2] * (1 - al) + Math.min(255, B + g) * al;
+  }
+  ctx.putImageData(img, 0, 0);
+
+  // a few loose flyaways along the outer silhouette
   if (st.tex !== "stubble") {
-    for (let i = 0; i < 900; i++) {
-      const px = bounds.x0 + rnd() * (bounds.x1 - bounds.x0), py = bounds.y0 + rnd() * (bounds.y1 - bounds.y0);
-      if (!x.isPointInPath(p, px, py) || x.isPointInPath(p, px + 9, py) && x.isPointInPath(p, px - 9, py) && x.isPointInPath(p, px, py - 9) && x.isPointInPath(p, px, py + 9)) continue;
-      const [vx, vy] = dir(px, py), ln = 6 + rnd() * 10;
-      x.strokeStyle = shade(0.7 + rnd() * 0.6, 0.2 + rnd() * 0.25); x.lineWidth = 0.4 + rnd() * 0.5;
-      x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + vx * ln * 0.5 + (rnd() - 0.5) * 4, py + vy * ln * 0.5, px + vx * ln, py + vy * ln); x.stroke();
+    const fr = rng(seed + 11);
+    ctx.save(); ctx.lineCap = "round";
+    for (let n = 0; n < 70; n++) {
+      const t = fr() * Math.PI, ex = a.cx + Math.cos(t) * T.hw * a.u * (0.98 + fr() * 0.04) * (fr() < 0.5 ? -1 : 1), ey = crownY + (a.templeY - crownY) * (1 - Math.sin(t)) + 2;
+      const [vx, vy] = flow(ex, ey), len = 8 + fr() * 18, bend = (fr() - 0.5) * 10;
+      ctx.strokeStyle = `rgba(${Math.round(r0 * 1.2)},${Math.round(g0 * 1.2)},${Math.round(b0 * 1.2)},${0.12 + fr() * 0.18})`; ctx.lineWidth = 0.5 + fr() * 0.4;
+      ctx.beginPath(); ctx.moveTo(ex, ey); ctx.quadraticCurveTo(ex + vx * len * 0.5 + bend, ey + vy * len * 0.5 - 4, ex + vx * len + bend * 0.5, ey + vy * len); ctx.stroke();
     }
+    ctx.restore();
   }
-
-  // fades: the sides thin out toward the ear so skin shows through
-  if (st.fade > 0) {
-    x.globalCompositeOperation = "destination-out";
-    const f0 = a.templeY - 0.1 * a.u * st.fade, f1 = a.earY + 0.02 * a.u;
-    for (const sgn of [-1, 1]) {
-      const g2 = x.createLinearGradient(0, f0, 0, f1);
-      g2.addColorStop(0, "rgba(0,0,0,0)"); g2.addColorStop(1, `rgba(0,0,0,${0.35 + st.fade * 0.6})`);
-      x.fillStyle = g2;
-      const xa = sgn < 0 ? 0 : a.cx + 0.43 * a.u, xb = sgn < 0 ? a.cx - 0.43 * a.u : TW;
-      x.fillRect(xa, f0, xb - xa, TH);
-    }
-    x.globalCompositeOperation = "source-over";
-  }
-
-  // soft edge: blur the layer's outline slightly, then draw it
+  // match the photo's softness
   const soft = document.createElement("canvas"); soft.width = TW; soft.height = TH;
-  const sx = soft.getContext("2d");
-  sx.filter = "blur(1.2px)"; sx.drawImage(L, 0, 0); sx.filter = "none";
-  sx.globalAlpha = 0.65; sx.drawImage(L, 0, 0); // keep strand detail crisp inside
-  const o = out.getContext("2d");
-  // contact shadow on the forehead under a fringe
-  if (["crop", "blunt", "curtain", "swept", "crop-light"].includes(st.fringe)) {
-    o.save(); o.filter = "blur(10px)"; o.globalAlpha = 0.22; o.translate(0, 8); o.fillStyle = "#000"; o.fill(p); o.restore();
-  }
-  o.drawImage(soft, 0, 0);
+  const sx = soft.getContext("2d"); sx.filter = "blur(0.5px)"; sx.drawImage(outCanvas, 0, 0);
+  ctx.save(); ctx.clip(p); ctx.globalAlpha = 0.5; ctx.drawImage(soft, 0, 0); ctx.restore();
 }
 
 // ---------- public API ----------
@@ -335,10 +391,18 @@ export function initTryOn(el, img, lm, r, rep) {
     </div>`;
   const after = el.querySelector(".to-after"), before = el.querySelector(".to-before");
   t.original(before);
+  const stageBox = el.querySelector(".to-stage");
+  let job = 0;
   const draw = () => {
-    t.render(style, colour, hide, after);
     el.querySelectorAll(".to-style").forEach((b) => b.classList.toggle("on", b.dataset.id === style));
     el.querySelectorAll(".to-colour").forEach((b) => b.classList.toggle("on", b.dataset.id === colour));
+    const mine = ++job;
+    stageBox.classList.add("busy");
+    // let the "Styling…" label paint before the heavier render starts
+    requestAnimationFrame(() => setTimeout(() => {
+      if (mine !== job) return;
+      try { t.render(style, colour, hide, after); } finally { if (mine === job) stageBox.classList.remove("busy"); }
+    }, 16));
   };
   el.querySelectorAll(".to-style").forEach((b) => b.addEventListener("click", () => { style = b.dataset.id; draw(); }));
   el.querySelectorAll(".to-colour").forEach((b) => b.addEventListener("click", () => { colour = b.dataset.id; draw(); }));
