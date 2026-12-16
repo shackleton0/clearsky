@@ -2,9 +2,8 @@
 import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 import { analyzeFace } from "./analysis.js";
 import { buildReport, measurementTable, skinTable } from "./engine.js";
-import { harmony, renderHarmony } from "./harmony.js";
-import { initProgress, refreshProgress, saveScan } from "./progress.js";
 import { initPreview } from "./preview.js";
+import { initTryOn } from "./tryon.js";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage"), video = $("video"), photo = $("photo");
@@ -76,8 +75,33 @@ lightBtn.addEventListener("click", () => setLight(!document.body.classList.conta
 shutterBtn.addEventListener("click", () => captureBtn.click());
 addEventListener("keydown", (e) => { if (e.key === "Escape") setLight(false); });
 
-captureBtn.addEventListener("click", () => {
-  if (!video.videoWidth) return;
+// Capture a short burst of frames. Landmarks are combined across frames (median, outliers dropped),
+// which cuts the frame-to-frame jitter of single detections, and the sharpest frame supplies the pixels.
+const BURST = 5, BURST_GAP = 90;
+function sharpnessOf(c) {
+  const w = 160, h = Math.round((c.height / c.width) * 160), t = document.createElement("canvas");
+  t.width = w; t.height = h; const x = t.getContext("2d"); x.drawImage(c, 0, 0, w, h);
+  const d = x.getImageData(w * 0.25, h * 0.2, w * 0.5, h * 0.5), W2 = d.width, H2 = d.height, g = (i) => d.data[i] * 0.3 + d.data[i + 1] * 0.59 + d.data[i + 2] * 0.11;
+  let s = 0, s2 = 0, n = 0;
+  for (let y = 1; y < H2 - 1; y++) for (let xx = 1; xx < W2 - 1; xx++) {
+    const i = (y * W2 + xx) * 4, v = 4 * g(i) - g(i - 4) - g(i + 4) - g(i - W2 * 4) - g(i + W2 * 4);
+    s += v; s2 += v * v; n++;
+  }
+  return s2 / n - (s / n) ** 2;
+}
+function combineLandmarks(sets) {
+  if (sets.length === 1) return sets[0];
+  const centre = (f) => ({ x: (f[234].x + f[454].x) / 2, y: (f[10].y + f[152].y) / 2, w: Math.abs(f[454].x - f[234].x) });
+  const med = (arr) => { const a = [...arr].sort((p, q) => p - q); return a[a.length >> 1]; };
+  const cs = sets.map(centre), mx = med(cs.map((c) => c.x)), my = med(cs.map((c) => c.y)), mw = med(cs.map((c) => c.w));
+  // drop frames where the head moved more than 4% of face width from the median position
+  const keep = sets.filter((_, i) => Math.hypot(cs[i].x - mx, cs[i].y - my) < mw * 0.04);
+  const use = keep.length >= 2 ? keep : sets;
+  return use[0].map((_, j) => ({ x: med(use.map((f) => f[j].x)), y: med(use.map((f) => f[j].y)), z: med(use.map((f) => f[j].z || 0)) }));
+}
+
+captureBtn.addEventListener("click", async () => {
+  if (!video.videoWidth || captureBtn.disabled) return;
   // Capture only what is visible in the frame (the video is shown with object-fit: cover),
   // so people standing outside the frame are never in the photo.
   const vw = video.videoWidth, vh = video.videoHeight;
@@ -85,9 +109,6 @@ captureBtn.addEventListener("click", () => {
   const k = Math.max(sr.width / vw, sr.height / vh);
   const cw = Math.round(sr.width / k), ch = Math.round(sr.height / k);
   const sx = Math.round((vw - cw) / 2), sy = Math.round((vh - ch) / 2);
-  const c = document.createElement("canvas");
-  c.width = cw; c.height = ch;
-  c.getContext("2d").drawImage(video, sx, sy, cw, ch, 0, 0, cw, ch); // raw frame; display stays mirrored via CSS
   // Where the oval sits, in the captured image's own (unmirrored) coordinates
   const or = stage.querySelector(".cam-oval").getBoundingClientRect();
   const ocx = (or.left + or.width / 2 - sr.left) / sr.width;
@@ -96,9 +117,34 @@ captureBtn.addEventListener("click", () => {
     cy: (or.top + or.height / 2 - sr.top) / sr.height,
     rx: or.width / 2 / sr.width, ry: or.height / 2 / sr.height,
   };
+  captureBtn.disabled = true; shutterBtn.disabled = true;
+  setStatus("Hold still…");
+  const frames = [];
+  for (let i = 0; i < BURST; i++) {
+    const c = document.createElement("canvas");
+    c.width = cw; c.height = ch;
+    c.getContext("2d").drawImage(video, sx, sy, cw, ch, 0, 0, cw, ch); // raw frame; display stays mirrored via CSS
+    frames.push(c);
+    if (i < BURST - 1) await wait(BURST_GAP);
+  }
+  captureBtn.disabled = false; shutterBtn.disabled = false;
   stopCamera();
-  photo.onload = () => { show("photo"); run(photo, oval); };
-  photo.src = c.toDataURL("image/jpeg", 0.95);
+  // Landmarks from every frame that shows the face in the oval
+  let preset = null;
+  if (landmarker) {
+    const sets = []; let facesSeen = 0;
+    for (const c of frames) {
+      let res; try { res = landmarker.detect(c); } catch (e) { console.error(e); }
+      const faces = res?.faceLandmarks || [];
+      if (!faces.length) continue;
+      facesSeen = Math.max(facesSeen, faces.length);
+      sets.push(faces[pickFace(faces, oval).i]);
+    }
+    if (sets.length) preset = { lm: combineLandmarks(sets), frames: sets.length, faces: facesSeen };
+  }
+  const best = frames.reduce((a, c) => (sharpnessOf(c) > sharpnessOf(a) ? c : a), frames[0]);
+  photo.onload = () => { show("photo"); run(photo, oval, preset); };
+  photo.src = best.toDataURL("image/jpeg", 0.95);
 });
 
 fileInput.addEventListener("change", (e) => {
@@ -149,21 +195,8 @@ window.addEventListener("pointermove", (e) => {
 
 $("printBtn").addEventListener("click", () => window.print());
 
-// ---------- Progress timeline ----------
-const saveBtn = $("saveBtn");
-saveBtn.addEventListener("click", async () => {
-  if (!last || saveBtn.disabled) return;
-  saveBtn.disabled = true; saveBtn.textContent = "Saving…";
-  try {
-    await saveScan(last, harmony(last, stylePref));
-    saveBtn.textContent = "Saved to timeline ✓";
-    await refreshProgress({ scroll: true });
-  } catch (e) {
-    console.error(e); saveBtn.disabled = false; saveBtn.textContent = "Save to timeline";
-    setStatus("This browser could not save the scan. Private browsing can block saving.", true);
-  }
-});
-try { initProgress(); } catch (e) { console.error(e); }
+// The progress timeline was removed: delete any scans an earlier version saved in this browser.
+try { indexedDB.deleteDatabase("clearsky"); } catch (e) { /* not available */ }
 
 // ---------- Pipeline ----------
 // With several faces in shot: from the camera, take the face inside the oval (nearest its centre);
@@ -180,20 +213,26 @@ function pickFace(faces, oval) {
   return inside[0] || info.sort((a, b) => a.d - b.d)[0];
 }
 
-async function run(img, oval = null) {
+async function run(img, oval = null, preset = null) {
   if (!landmarker) return setStatus("The model is still loading. One moment.", true);
   stage.classList.add("scanning");
   const steps = ["Resolving 478 landmarks…", "Levelling and normalising the portrait…", "Reading skin in CIELAB space…", "Sampling hair, iris and lip colour…", "Calibrating scale to the iris…", "Ranking 42 styles against your face…"];
 
   setStatus(steps[0]); setProgress(12);
   await wait(500);
-  let res;
-  try { res = landmarker.detect(img); } catch (e) { console.error(e); }
-  const faces = res?.faceLandmarks || [];
-  const pick = faces.length ? pickFace(faces, oval) : null;
-  const lm = pick ? faces[pick.i] : null;
-  stage.dataset.faceIndex = pick ? pick.i : "";
-  const multiNote = faces.length > 1 ? (oval ? (pick.inside ? `${faces.length} faces in shot. Analysing the one in the oval.` : `${faces.length} faces in shot and none fully in the oval. Analysing the closest one.`) : `${faces.length} faces in this photo. Analysing the largest.`) : "";
+  let lm = null, multiNote = "";
+  if (preset) {
+    lm = preset.lm;
+    multiNote = preset.faces > 1 ? `${preset.faces} faces in shot. Analysing the one in the oval.` : "";
+  } else {
+    let res;
+    try { res = landmarker.detect(img); } catch (e) { console.error(e); }
+    const faces = res?.faceLandmarks || [];
+    const pick = faces.length ? pickFace(faces, oval) : null;
+    lm = pick ? faces[pick.i] : null;
+    stage.dataset.faceIndex = pick ? pick.i : "";
+    multiNote = faces.length > 1 ? (oval ? (pick.inside ? `${faces.length} faces in shot. Analysing the one in the oval.` : `${faces.length} faces in shot and none fully in the oval. Analysing the closest one.`) : `${faces.length} faces in this photo. Analysing the largest.`) : "";
+  }
   if (!lm) {
     stage.classList.remove("scanning"); setProgress(0);
     return setStatus("No face was found. Try a brighter, front-facing portrait with your full face visible.", true);
@@ -202,7 +241,7 @@ async function run(img, oval = null) {
   for (let i = 1; i < steps.length; i++) { setStatus(steps[i]); setProgress(12 + i * 16); await wait(420); }
 
   let r;
-  try { r = analyzeFace(img, lm); } catch (e) {
+  try { r = analyzeFace(img, lm, { frames: preset?.frames || 1 }); r.source = { img, lm }; } catch (e) {
     console.error(e);
     stage.classList.remove("scanning"); setProgress(0);
     return setStatus("The portrait could not be analysed. Please try another image.", true);
@@ -220,7 +259,6 @@ async function run(img, oval = null) {
 // ---------- Rendering ----------
 function renderReport(r) {
   $("report").hidden = false;
-  saveBtn.disabled = false; saveBtn.textContent = "Save to timeline";
   const now = new Date();
   const no = String(Math.floor(1000 + Math.random() * 9000));
   $("reportMeta").textContent = `No. ${no} — ${now.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}`;
@@ -263,10 +301,9 @@ function renderReport(r) {
 }
 
 function renderRecommendations(r) {
-  const hm = harmony(r, stylePref);
-  renderHarmony($("harmony"), hm);
-  try { initPreview($("preview"), r, hm); } catch (e) { console.error(e); }
+  try { initPreview($("preview"), r); } catch (e) { console.error(e); }
   const rep = buildReport(r, stylePref);
+  try { if (r.source) initTryOn($("tryon"), r.source.img, r.source.lm, r, rep); } catch (e) { console.error(e); }
   $("shapeName").textContent = rep.shape.name;
   $("shapePath").setAttribute("d", rep.shape.path);
   $("summary").textContent = rep.summary;

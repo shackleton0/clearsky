@@ -43,6 +43,15 @@
     document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
   }
 
+  // Phone menu: the nav links drop down under the bar
+  const navBar = document.querySelector(".nav"), menuBtn = document.querySelector(".nav-menu");
+  if (navBar && menuBtn) {
+    const setOpen = (v) => { navBar.classList.toggle("open", v); menuBtn.setAttribute("aria-expanded", v); menuBtn.setAttribute("aria-label", v ? "Close menu" : "Open menu"); };
+    menuBtn.addEventListener("click", () => setOpen(!navBar.classList.contains("open")));
+    navBar.querySelectorAll("nav a").forEach((a) => a.addEventListener("click", () => setOpen(false)));
+    addEventListener("keydown", (e) => e.key === "Escape" && setOpen(false));
+  }
+
   // Page entrance (headline lines, nav)
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("loaded")));
 

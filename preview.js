@@ -110,11 +110,11 @@ export function makePreview(r) {
 }
 
 // Before/after slider + toggles + projected score
-export function initPreview(el, r, h) {
+export function initPreview(el, r) {
   const render = makePreview(r);
-  const relevant = new Set(h.fixes.map((x) => x.title));
   const skinLvl = { redness: r.skin.redness > 16.5 || r.skin.rednessRel > 3, texture: r.skin.reliableTexture && r.skin.texture > 1.8, undereye: r.skin.underEye > 6, shine: r.skin.shine > 2.5 };
-  const on = Object.fromEntries(FIXES.map((x) => [x.key, relevant.has(x.fix) || !!skinLvl[x.key]]));
+  skinLvl.brows = r.geo.browHeight < 0.5 || r.geo.browHeight > 0.85;
+  const on = Object.fromEntries(FIXES.map((x) => [x.key, !!skinLvl[x.key]]));
   if (!Object.values(on).some(Boolean)) on.texture = true;
 
   el.innerHTML = `
@@ -124,7 +124,6 @@ export function initPreview(el, r, h) {
     <div class="pv-side">
       <p class="label">Fixes to preview</p>
       <div class="pv-chips">${FIXES.map((x) => `<label class="pv-chip"><input type="checkbox" data-k="${x.key}" ${on[x.key] ? "checked" : ""}/><span>${x.label}</span></label>`).join("")}</div>
-      <div class="pv-score"><span>Estimated Harmony with these fixes</span><b id="pvScore"></b></div>
       <p class="pv-note">A simulation of realistic results after 8–12 weeks, applied to your own photo. Haircuts, beards and frames aren't simulated; see Recommendations for those. Drag the line to compare.</p>
     </div>`;
   const before = el.querySelector(".pv-before"), after = el.querySelector(".pv-after"), stage = el.querySelector(".pv-stage");
@@ -133,12 +132,7 @@ export function initPreview(el, r, h) {
   let split = 0.5;
   const setSplit = (v) => { split = Math.max(0.03, Math.min(0.97, v)); stage.style.setProperty("--split", `${split * 100}%`); };
   setSplit(0.5);
-  const update = () => {
-    render(on, after);
-    const gain = FIXES.filter((x) => on[x.key]).map((x) => h.fixes.find((f2) => f2.title === x.fix)).filter(Boolean);
-    const lo = h.score + gain.reduce((t, g) => t + g.gain[0], 0), hi = h.score + gain.reduce((t, g) => t + g.gain[1], 0);
-    el.querySelector("#pvScore").textContent = lo === hi ? `${Math.min(99, lo)}` : `${Math.min(99, lo)}–${Math.min(99, hi)}`;
-  };
+  const update = () => render(on, after);
   el.querySelectorAll(".pv-chip input").forEach((c) => c.addEventListener("change", () => { on[c.dataset.k] = c.checked; update(); }));
   const drag = (e) => { const b = stage.getBoundingClientRect(); setSplit((e.clientX - b.left) / b.width); };
   stage.addEventListener("pointerdown", (e) => { stage.setPointerCapture(e.pointerId); drag(e); });

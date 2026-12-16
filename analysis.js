@@ -3,6 +3,7 @@
 // Everything is computed locally from pixels and landmark positions.
 
 const ALIGN_W = 600, ALIGN_H = 760, FACE_W = 400; // normalized face: cheekbone width = 400px
+const SHARP_MIN = 12; // Laplacian variance below this = too soft to read texture (calibrated on test portraits)
 const IRIS_MM = 11.7; // average human horizontal iris diameter, used as a ruler
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -63,8 +64,56 @@ function patch(img, c, r, detectShine = false) {
   return { L: sL / N, a: sA / N, b: sB / N, rgb: [sr / N, sg / N, sb / N].map(Math.round), texture: Math.sqrt(res / cnt), highlight: hi / N };
 }
 
+// ---------- 3D pose correction ----------
+// MediaPipe gives every landmark a depth (z) on the same scale as x. Turning or tilting the head
+// changes the 2D projection (a 15° tilt moves the jaw angle by ~6° and the lower third by ~3 points),
+// so geometry is measured on a copy rotated back to face the camera. A level head reads +11.5° on the
+// forehead-to-chin depth axis, which is kept as the neutral pose.
+const PITCH_NEUTRAL = 11.5;
+function rotate3D(P, pitchDeg, yawDeg) {
+  const n = P.length, c = { x: 0, y: 0, z: 0 };
+  for (const p of P) { c.x += p.x / n; c.y += p.y / n; c.z += p.z / n; }
+  const a = (pitchDeg * Math.PI) / 180, b = (yawDeg * Math.PI) / 180;
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+  return P.map((p) => {
+    let x = p.x - c.x, y = p.y - c.y, z = p.z - c.z;
+    [y, z] = [y * ca - z * sa, y * sa + z * ca];
+    [x, z] = [x * cb + z * sb, -x * sb + z * cb];
+    return { x: x + c.x, y: y + c.y, z: z + c.z };
+  });
+}
+const yawOf = (P) => deg(Math.atan2(P[454].z - P[234].z, P[454].x - P[234].x));
+const pitchOf = (P) => deg(Math.atan2(P[152].z - P[10].z, P[152].y - P[10].y)) - PITCH_NEUTRAL;
+function frontalize(raw) {
+  const yaw = yawOf(raw), pitch = pitchOf(raw);
+  const noYaw = rotate3D(raw, 0, yaw);
+  return { pts: rotate3D(noYaw, -pitchOf(noYaw), 0), yaw: -yaw, pitch };
+}
+
+// Level and scale 2D points to the normalised frame
+function align2D(P) {
+  const roll = Math.atan2(P[263].y - P[33].y, P[263].x - P[33].x);
+  const center = lerp(P[234], P[454], 0.5), s = FACE_W / dist(P[234], P[454]);
+  const cos = Math.cos(-roll), sin = Math.sin(-roll);
+  return P.map((p) => { const dx = p.x - center.x, dy = p.y - center.y; return { x: (dx * cos - dy * sin) * s + ALIGN_W / 2, y: (dx * sin + dy * cos) * s + 330 }; });
+}
+
+// Sharpness: variance of the Laplacian over the cheeks and forehead of the aligned portrait
+function sharpness(pix, A) {
+  const { data, width } = pix, eyeW = (dist(A[33], A[133]) + dist(A[263], A[362])) / 2;
+  const boxes = [lerp(A[50], A[234], 0.35), lerp(A[280], A[454], 0.35), lerp(A[151], A[9], 0.35)];
+  const g = (x, y) => { const i = (y * width + x) * 4; return data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114; };
+  let s = 0, s2 = 0, n = 0;
+  const r = Math.round(Math.max(12, eyeW * 0.4));
+  for (const c of boxes) for (let y = Math.round(c.y - r); y < c.y + r; y++) for (let x = Math.round(c.x - r); x < c.x + r; x++) {
+    const v = 4 * g(x, y) - g(x - 1, y) - g(x + 1, y) - g(x, y - 1) - g(x, y + 1);
+    s += v; s2 += v * v; n++;
+  }
+  return n ? s2 / n - (s / n) ** 2 : 0;
+}
+
 // ---------- Main ----------
-export function analyzeFace(image, landmarks) {
+export function analyzeFace(image, landmarks, opts = {}) {
   const W = image.naturalWidth || image.videoWidth || image.width;
   const H = image.naturalHeight || image.videoHeight || image.height;
   const raw = landmarks.map((p) => ({ x: p.x * W, y: p.y * H, z: (p.z || 0) * W }));
@@ -89,30 +138,45 @@ export function analyzeFace(image, landmarks) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const pix = ctx.getImageData(0, 0, ALIGN_W, ALIGN_H);
 
-  const geo = geometry(A);
+  // Geometry and scale are measured on the pose-corrected (frontalised) landmarks
+  const hasDepth = raw.some((p) => p.z !== 0);
+  const front = hasDepth ? frontalize(raw) : { pts: raw, yaw: 0, pitch: 0 };
+  const G = align2D(front.pts);
+  const geo = geometry(G);
   const skin = skinReading(A, pix);
-  skin.reliableTexture = rawFaceW >= 260;
-  const scale = scaleReading(A);
+  const sharp = sharpness(pix, A);
+  skin.sharpness = sharp;
+  skin.reliableTexture = rawFaceW >= 260 && sharp >= SHARP_MIN;
+  const scale = scaleReading(G);
   const colour = colourReading(A, pix, skin);
 
   // Capture quality / confidence
-  const yaw = Math.abs(A[1].x - lerp(A[234], A[454], 0.5).x) / FACE_W;
   const issues = [];
   let confidence = 100;
+  const { yaw, pitch } = front;
 
-  // Head pitch from landmark depth. A level head reads about +11.5°; every 10° of tilt
-  // moves the 2D jaw angle by ~5° and the lower third by ~2 points, so those readings
-  // are held back from scoring when the head is tilted or the lens is too close.
-  const hasDepth = raw.some((p) => p.z !== 0);
-  const pitch = hasDepth ? deg(Math.atan2(raw[152].z - raw[10].z, raw[152].y - raw[10].y)) - 11.5 : 0;
+  // Pose is corrected in 3D above. Past ~22° of tilt or ~25° of turn, parts of the jaw and cheek
+  // are hidden from the camera, so those readings are held back instead of guessed.
   const tooClose = rawFaceW / W > 0.62;
-  const pitchBad = Math.abs(pitch) > 7;
   geo.uncertain = [];
-  if (pitchBad) {
+  if (Math.abs(pitch) > 22) {
     geo.uncertain.push("Jaw contour", "Lower third", "Upper third", "Chin to philtrum");
-    confidence -= Math.min(20, Math.abs(pitch));
-    issues.push(`head tilted about ${Math.abs(pitch).toFixed(0)}° up or down, so jaw and lower-face readings were not scored. Keep your chin level and the camera at eye height`);
+    confidence -= 15;
+    issues.push(`head tilted about ${Math.abs(pitch).toFixed(0)}° up or down, too far to correct, so jaw and lower-face readings were held back. Keep your chin level`);
+  } else if (Math.abs(pitch) > 6) {
+    confidence -= 3;
+    issues.push(`head tilted ${Math.abs(pitch).toFixed(0)}° (corrected in 3D)`);
   }
+  if (Math.abs(yaw) > 25) {
+    geo.uncertain.push("Facial symmetry", "Jaw contour", "Width-to-height", "Eye spacing");
+    confidence -= 15;
+    issues.push(`face turned about ${Math.abs(yaw).toFixed(0)}° to one side, too far to correct. Face the camera`);
+  } else if (Math.abs(yaw) > 6) {
+    confidence -= 3;
+    issues.push(`face turned ${Math.abs(yaw).toFixed(0)}° (corrected in 3D)`);
+  }
+  if (sharp < SHARP_MIN) { confidence -= 10; issues.push("photo is soft or blurred, so skin texture was not read. Hold still or wipe the lens"); }
+  if (opts.frames > 1) issues.push(`landmarks averaged over ${opts.frames} frames`);
   if (tooClose) {
     geo.uncertain.push("Jaw contour", "Nose width", "Width-to-height");
     confidence -= 10;
@@ -121,13 +185,12 @@ export function analyzeFace(image, landmarks) {
   geo.uncertain = [...new Set(geo.uncertain)];
   geo.jawUncertain = geo.uncertain.includes("Jaw contour");
   if (Math.abs(deg(roll)) > 10) { confidence -= 8; issues.push(`head tilted ${Math.abs(deg(roll)).toFixed(0)}° (auto-corrected)`); }
-  if (yaw > 0.05) { confidence -= Math.min(30, yaw * 300); issues.push("face turned slightly to one side"); }
   if (skin.lightBalance > 10) { confidence -= 12; issues.push("uneven lighting across the face"); }
   if (skin.brightness < 38) { confidence -= 12; issues.push("low light"); }
   if (rawFaceW < 220) { confidence -= 15; issues.push("low resolution — move closer"); }
   confidence = Math.max(40, Math.round(confidence));
 
-  return { geo, skin, scale, colour, aligned: canvas, points: A, confidence, issues, roll: deg(roll), pose: { pitch, tooClose } };
+  return { geo, skin, scale, colour, aligned: canvas, points: A, confidence, issues, roll: deg(roll), pose: { pitch, yaw, tooClose }, frames: opts.frames || 1 };
 }
 
 function geometry(A) {
