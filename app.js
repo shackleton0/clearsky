@@ -2,8 +2,8 @@
 import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 import { analyzeFace } from "./analysis.js";
 import { buildReport, measurementTable, skinTable } from "./engine.js";
-import { initPreview } from "./preview.js";
-import { initTryOn } from "./tryon.js";
+import { renderPlan, renderShop } from "./plan.js";
+import { initAiHair } from "./aihair.js";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage"), video = $("video"), photo = $("photo");
@@ -301,9 +301,9 @@ function renderReport(r) {
 }
 
 function renderRecommendations(r) {
-  try { initPreview($("preview"), r); } catch (e) { console.error(e); }
   const rep = buildReport(r, stylePref);
-  try { if (r.source) initTryOn($("tryon"), r.source.img, r.source.lm, r, rep); } catch (e) { console.error(e); }
+  try { renderPlan($("plan"), rep.regimen); renderShop($("shop"), rep.regimen); } catch (e) { console.error(e); }
+  try { if (r.source) initAiHair($("aiHair"), r.source.img, rep); } catch (e) { console.error(e); }
   $("shapeName").textContent = rep.shape.name;
   $("shapePath").setAttribute("d", rep.shape.path);
   $("summary").textContent = rep.summary;
@@ -311,8 +311,6 @@ function renderRecommendations(r) {
   $("priorities").innerHTML = rep.priorities.map((p) => `<li><div><h4>${p.title}</h4><p>${p.text}</p></div></li>`).join("");
 
   const li = (i) => `<li><span class="item-text">${i.text}</span><span class="why">${i.why}</span></li>`;
-  $("amList").innerHTML = rep.regimen.am.map(li).join("");
-  $("pmList").innerHTML = rep.regimen.pm.map(li).join("");
 
   $("swatches").innerHTML = rep.colour.swatches.map((s) => `<div class="swatch"><div class="drop" style="--c:${s.hex}"></div><strong>${s.label}</strong><small>${s.note}</small></div>`).join("");
   $("palette").innerHTML = rep.colour.palette.map((c) => `<span class="pal"><i style="--c:${c.hex}"></i>${c.name}</span>`).join("");

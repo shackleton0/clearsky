@@ -255,23 +255,26 @@ export function buildReport(r, pref) {
   // ----- Skin regimen -----
   const oily = s.shine > 8, dry = s.shine < 1.2, red = s.redness > 16.5 || s.rednessRel > 3, rough = s.reliableTexture && s.texture > 2.8, dark = s.underEye > 6;
   const am = [], pm = [];
-  am.push(item(oily ? "Gel cleanser with salicylic acid 0.5–2%" : red ? "Low-pH, fragrance-free cream cleanser" : dry ? "Cream or milk cleanser" : "Gentle gel-cream cleanser", oily ? `T-zone shine ${f(s.shine, 1)}%.` : red ? `Cheek redness a* ${f(s.redness, 1)}.` : dry ? `Very low shine (${f(s.shine, 1)}%) suggests a drier surface.` : `Balanced shine at ${f(s.shine, 1)}%.`));
-  if (red && oily) am.push(item("Niacinamide 5% serum", `Covers both shine (${f(s.shine, 1)}%) and redness (a* ${f(s.redness, 1)}).`));
-  else if (red) am.push(item("Niacinamide 4% or centella serum", `Calms redness (a* ${f(s.redness, 1)}).`));
-  else if (oily) am.push(item("Niacinamide 5% serum", `Regulates oil at ${f(s.shine, 1)}% shine.`));
-  else am.push(item("Vitamin C (L-ascorbic acid 10–15%)", `Redness is calm (a* ${f(s.redness, 1)}), so your skin can take an acid-based antioxidant.`));
-  if (dark) am.push(item("Caffeine eye serum, patted in", `Under-eye contrast ${f(s.underEye, 1)} ΔL*.`));
-  am.push(item(oily ? "Oil-free gel moisturiser" : dry ? "Ceramide cream" : "Light lotion moisturiser", oily ? "Hydrates without adding shine." : dry ? "Supports a dry barrier." : "Maintains the barrier."));
-  am.push(item(red ? "Mineral SPF 30–50 (zinc oxide)" : col.depth === "tan" || col.depth === "deep" ? "Tinted or sheer chemical SPF 30–50 (no white cast)" : "Broad-spectrum SPF 50", red ? "Zinc is the gentlest filter for reactive skin." : `Chosen for ${col.depth} skin.`));
+  // step(key, text, why, week): key maps to products.js, week = when to start it
+  const step = (list, key, text, w, week = 1) => list.push({ key, text, why: w, week });
+  step(am, oily ? "cleanser_sa" : red ? "cleanser_gentle" : dry ? "cleanser_cream" : "cleanser_gelcream", oily ? "Gel cleanser with salicylic acid" : red ? "Low-pH, fragrance-free gentle cleanser" : dry ? "Cream cleanser" : "Gentle gel-cream cleanser", oily ? `T-zone shine ${f(s.shine, 1)}%.` : red ? `Cheek redness a* ${f(s.redness, 1)}.` : dry ? `Very low shine (${f(s.shine, 1)}%) suggests a drier surface.` : `Balanced shine at ${f(s.shine, 1)}%.`);
+  if (red && oily) step(am, "niacinamide", "Niacinamide serum", `Covers both shine (${f(s.shine, 1)}%) and redness (a* ${f(s.redness, 1)}).`, 3);
+  else if (red) step(am, "centella", "Centella or niacinamide calming serum", `Calms redness (a* ${f(s.redness, 1)}).`, 3);
+  else if (oily) step(am, "niacinamide", "Niacinamide serum", `Regulates oil at ${f(s.shine, 1)}% shine.`, 3);
+  else step(am, "vitc", "Vitamin C serum", `Redness is calm (a* ${f(s.redness, 1)}), so your skin can take an antioxidant serum.`, 3);
+  if (dark) step(am, "eye_caffeine", "Caffeine eye serum, patted in", `Under-eye contrast ${f(s.underEye, 1)} ΔL*.`, 3);
+  step(am, oily ? "moist_gel" : dry ? "moist_ceramide" : "moist_lotion", oily ? "Oil-free gel moisturiser" : dry ? "Ceramide cream" : "Light lotion moisturiser", oily ? "Hydrates without adding shine." : dry ? "Supports a dry barrier." : "Maintains the barrier.");
+  step(am, red ? "spf_mineral" : "spf_sheer", red ? "Mineral SPF 50 (zinc oxide)" : "Sheer broad-spectrum SPF 50, no white cast", red ? "Zinc is the gentlest filter for reactive skin." : `Chosen for ${col.depth} skin.`);
 
-  pm.push(item(oily ? "Cleanse twice: micellar water, then gel cleanser" : "Gentle cleanser", "Removes the day's SPF."));
-  if (rough) pm.push(item("Adapalene 0.1% gel, 3 nights a week, building to nightly", `Texture σ ${f(s.texture, 2)}. A retinoid refines it over 8–12 weeks.`));
-  else if (s.reliableTexture) pm.push(item("Retinal 0.05%, 2–3 nights a week", `Texture is already smooth (σ ${f(s.texture, 2)}), so use a gentle retinoid for prevention.`));
-  else pm.push(item("Gentle retinol, 2 nights a week", "Texture couldn't be read at this resolution, so start conservatively."));
-  if (red) pm.push(item("Azelaic acid 10% on the nights you skip the retinoid", `Targets redness (a* ${f(s.redness, 1)}).`));
-  if (oily) pm.push(item("BHA 2% twice a week, not on retinoid nights", `Targets T-zone shine (${f(s.shine, 1)}%).`));
-  if (dark) pm.push(item("Peptide eye cream", `Supports the under-eye (${f(s.underEye, 1)} ΔL*).`));
-  pm.push(item(dry ? "Ceramide cream plus a few drops of squalane" : oily ? "Light gel moisturiser" : "Barrier moisturiser", "Seals in the actives."));
+  if (oily) step(pm, "micellar", "Micellar water first, to lift SPF", "A double cleanse removes sunscreen fully on oily skin.");
+  pm.push({ key: am[0].key, text: am[0].text, why: "Same cleanser as the morning.", week: 1, dup: true });
+  if (rough) step(pm, "retinoid_strong", "Retinoid 3 nights a week, building to nightly", `Texture σ ${f(s.texture, 2)}. A retinoid refines it over 8–12 weeks.`, 5);
+  else if (s.reliableTexture) step(pm, "retinal", "Gentle retinal, 2–3 nights a week", `Texture is already smooth (σ ${f(s.texture, 2)}), so use a gentle retinoid for prevention.`, 5);
+  else step(pm, "retinol", "Gentle retinol, 2 nights a week", "Texture couldn't be read at this resolution, so start conservatively.", 5);
+  if (red) step(pm, "azelaic", "Azelaic acid on the nights you skip the retinoid", `Targets redness (a* ${f(s.redness, 1)}).`, 7);
+  if (oily) step(pm, "bha", "BHA exfoliant twice a week, not on retinoid nights", `Targets T-zone shine (${f(s.shine, 1)}%).`, 7);
+  if (dark) step(pm, "eye_peptide", "Peptide eye cream", `Supports the under-eye (${f(s.underEye, 1)} ΔL*).`, 3);
+  pm.push({ key: am.find((x) => x.key.startsWith("moist_")).key, text: dry ? "Same ceramide cream, a thicker layer" : "Same moisturiser as the morning", why: "Seals in the actives.", week: 1, dup: true });
 
   if (dark) cand.push({ score: (s.underEye - 6) / 4 + 0.5, title: "Brighten the under-eye", text: `Under-eye contrast is ${f(s.underEye, 1)} ΔL*. Sleep, a caffeine serum in the morning and a peptide cream at night.` });
   if (red) cand.push({ score: Math.max(s.redness - 16.5, s.rednessRel - 3, 0) / 3 + 0.5, title: "Calm the redness", text: `Cheek a* is ${f(s.redness, 1)}. Niacinamide, azelaic acid and mineral SPF, and skip harsh scrubs.` });

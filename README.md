@@ -3,7 +3,7 @@
 A clean, sky-blue glow-up site with a private face scan and personalized recommendations.
 
 ## Features
-- **On-device analysis**: MediaPipe Face Landmarker (478 points) runs in the browser. Images are never uploaded.
+- **On-device analysis**: MediaPipe Face Landmarker (478 points) runs in the browser. Images are never uploaded, except by the optional AI hairstyle preview, which asks first.
 - **Geometry**: the portrait is levelled and normalised, then 14 measurements are taken: face shape, symmetry, facial thirds, canthal tilt, width-to-height, eye spacing and openness, brow position, nose, mouth and lip ratios, chin-to-philtrum and jaw contour, each against a reference range.
 - **Skin reading**: CIELAB sampling of cheeks, forehead, nose and under-eye for redness, texture (high-pass), T-zone shine and under-eye contrast.
 - **Scale**: iris-calibrated (11.7 mm) pupillary distance and face width, used for exact frame sizing.
@@ -27,3 +27,17 @@ Static, no build step: GitHub Pages, Netlify or Vercel.
 - `index.html`, `styles.css`: liquid-glass interface
 
 *Estimates from a 2D image. Not medical advice.*
+
+## Plan and products
+
+`engine.js` builds a morning/evening routine from the skin reading, with a start week for each step. `plan.js` turns it into a phased plan and a product list; picks live in `products.js` (approximate CAD prices, Amazon.ca search links). Set `amazonTag` in `config.js` once your Amazon Associates account is approved; the affiliate disclosure appears automatically.
+
+## AI hairstyle preview (Gemini)
+
+Off until configured. GitHub Pages can't hold a secret, so this needs Netlify:
+
+1. Deploy the repo on Netlify (it picks up `netlify/functions/hairstyle.mjs`).
+2. In Netlify > Site configuration > Environment variables, add `GEMINI_API_KEY` with your key from Google AI Studio. Optional: `GEMINI_IMAGE_MODEL` (default `gemini-2.5-flash-image`).
+3. In `config.js`, set `hairAiEndpoint: "/.netlify/functions/hairstyle"` and push.
+
+Never put the API key in `config.js` or any file in this repo.
