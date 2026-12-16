@@ -708,3 +708,30 @@ body.ringlight .cam-hint { background: rgba(10,20,34,.6); }
   .ai-pair:has(.ai-teaser) > figure:first-child { display: none; }
   .ai-card { bottom: 44px; }
 }
+
+/* Pricing */
+.pricing-page { padding-top: 150px; }
+.pricing-page .section-head { text-align: center; }
+.pricing-lead { max-width: 46ch; margin: 18px auto 0; font-size: 1.05rem; line-height: 1.55; color: var(--ink-2); }
+.plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; max-width: 1040px; margin: 0 auto; align-items: stretch; }
+.plan-card { position: relative; display: flex; flex-direction: column; padding: 34px 30px 28px; border-radius: 28px; }
+.plan-card.featured { border: 1.5px solid #5b97d8; box-shadow: 0 30px 60px -30px rgba(63,127,196,.45); transform: translateY(-8px); }
+.plan-badge { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: #5b97d8; color: #fff; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.plan-card h3 { font-size: 1.3rem; font-weight: 400; margin-bottom: 18px; }
+.plan-price { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; }
+.plan-price b { font-family: var(--serif); font-size: 2.6rem; font-weight: 300; letter-spacing: -.03em; color: var(--ink); }
+.plan-price span { font-size: .9rem; color: var(--ink-3); }
+.plan-sub { margin: 0 0 24px; font-size: .86rem; color: var(--ink-3); }
+.plan-card ul { list-style: none; margin: 0 0 28px; padding: 22px 0 0; border-top: 1px solid var(--rule); display: grid; gap: 12px; }
+.plan-card li { display: flex; gap: 10px; align-items: flex-start; font-size: .92rem; line-height: 1.4; color: var(--ink-2); }
+.plan-card li svg { flex-shrink: 0; width: 16px; height: 16px; margin-top: 2px; fill: none; stroke: #3f7fc4; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.plan-cta { margin-top: auto; justify-content: center; text-align: center; width: 100%; }
+.plan-msg { min-height: 1.2em; margin-top: 8px; text-align: center; font-size: .8rem; color: var(--ink-3); }
+.pricing-fine { max-width: 62ch; margin: 44px auto 0; text-align: center; font-size: .8rem; line-height: 1.6; color: var(--ink-3); }
+.pricing-back { text-align: center; margin: 18px 0 0; font-size: .9rem; }
+.pricing-back a { color: #3f7fc4; text-decoration: none; }
+@media (max-width: 860px) {
+  .pricing-page { padding-top: 110px; }
+  .plans { grid-template-columns: 1fr; max-width: 440px; gap: 26px; }
+  .plan-card.featured { transform: none; order: -1; }
+}

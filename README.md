@@ -34,7 +34,7 @@ Static, no build step: GitHub Pages, Netlify or Vercel.
 
 ## Premium
 
-The AI cut preview is locked behind a blurred "Upgrade to Premium" card. Set `upgradeUrl` in `config.js` to a Stripe Payment Link. `premiumPreview: true` unlocks it for everyone (testing only); real unlocks need a server-side check.
+The AI cut preview is locked behind a blurred teaser. Unlock opens `pricing.html` (three plans, defined in `plans` in `config.js`). Paste each plan's Stripe Payment Link into its `url`. `premiumPreview: true` unlocks it for everyone (testing only); real unlocks need a server-side check.
 
 ## AI hairstyle preview (Gemini)
 

@@ -74,7 +74,6 @@ function teaser(canvas, img, lm, r, rep) {
 }
 
 function locked(el, src, img, lm, r, rep) {
-  const hasUrl = !!CONFIG.upgradeUrl;
   el.innerHTML = `
     <div class="ai-pair">
       <figure><img src="${src}" alt="Your photo" /><figcaption>You now</figcaption></figure>
@@ -83,19 +82,17 @@ function locked(el, src, img, lm, r, rep) {
         <div class="ai-card">
           <span class="ai-badge">${LOCK} Premium</span>
           <h4>Your new cut is ready</h4>
-          <a class="ai-upgrade" ${hasUrl ? `href="${esc(CONFIG.upgradeUrl)}"` : 'href="#" data-soon'}>Unlock${CONFIG.premiumPrice ? ` · ${esc(CONFIG.premiumPrice)}` : ""}</a>
+          <a class="ai-upgrade" href="pricing.html" target="_blank" rel="noopener">Unlock</a>
         </div>
         <figcaption class="ai-teaser-cap">Your #1 cut</figcaption>
       </figure>
     </div>
-    <p class="ai-fine">One-time payment. Unlock to see it sharp, generated on your own photo.</p>`;
+    <p class="ai-fine">Premium ${esc(CONFIG.premiumPrice || "")}. Unlock to see it sharp, generated on your own photo.</p>`;
   const cv = el.querySelector(".ai-teaser canvas");
   setTimeout(() => {
     try { const name = teaser(cv, img, lm, r, rep); void name; }
     catch (e) { console.error(e); cv.getContext("2d"); }
   }, 30);
-  const a = el.querySelector("[data-soon]");
-  if (a) a.addEventListener("click", (e) => { e.preventDefault(); el.querySelector(".ai-fine").textContent = "Premium launches soon."; });
 }
 
 function unlocked(el, src, best, rep) {
