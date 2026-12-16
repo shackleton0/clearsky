@@ -2,6 +2,7 @@
 // moving, colour-shifted blur with an upgrade card. When premium is on, it calls the server
 // function that talks to Google Gemini (the only feature that sends a photo off the device).
 import { CONFIG } from "./config.js";
+import { region } from "./region.js";
 import { makeTryOn, STYLES } from "./tryon.js";
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -87,7 +88,7 @@ function locked(el, src, img, lm, r, rep) {
         <figcaption class="ai-teaser-cap">Your #1 cut</figcaption>
       </figure>
     </div>
-    <p class="ai-fine">Premium ${esc(CONFIG.premiumPrice || "")}. Unlock to see it sharp, generated on your own photo.</p>`;
+    <p class="ai-fine">Premium ${esc((CONFIG.premiumPrice || {})[region()] || "")}. Unlock to see it sharp, generated on your own photo.</p>`;
   const cv = el.querySelector(".ai-teaser canvas");
   setTimeout(() => {
     try { const name = teaser(cv, img, lm, r, rep); void name; }
