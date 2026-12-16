@@ -1,5 +1,6 @@
-// "See your best cut": sends the photo to a server function that calls Google Gemini.
-// This is the only feature that sends a photo off the device, and only after the user ticks consent.
+// "See your best cut". Locked behind Premium: the user sees their own photo melted into a
+// moving, colour-shifted blur with an upgrade card. When premium is on, it calls the server
+// function that talks to Google Gemini (the only feature that sends a photo off the device).
 import { CONFIG } from "./config.js";
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -13,54 +14,75 @@ function toJpeg(img, max = 1024) {
   return c.toDataURL("image/jpeg", 0.9);
 }
 
+// Placeholder: real unlocks must be checked on a server (e.g. a Stripe webhook), never trusted from the browser.
+export function isPremium() {
+  return CONFIG.premiumPreview === true;
+}
+
+const LOCK = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>`;
+
 export function initAiHair(el, img, rep) {
-  const ready = !!CONFIG.hairAiEndpoint;
-  const cuts = (rep.hairOrder || []).slice(0, 3);
-  let pick = cuts[0];
+  const best = (rep.hairOrder || [])[0] || "";
   const src = toJpeg(img);
+  isPremium() ? unlocked(el, src, best, rep) : locked(el, src);
+}
 
+function locked(el, src) {
+  const hasUrl = !!CONFIG.upgradeUrl;
   el.innerHTML = `
-    <div class="ai-side">
-      <p class="label">Ranked for your face</p>
-      <div class="ai-cuts">${cuts.map((c, i) => `<button type="button" class="ai-cut${i ? "" : " on"}" data-cut="${esc(c)}"><span>#${i + 1}</span>${esc(c)}</button>`).join("")}</div>
-      <label class="ai-consent"><input type="checkbox" id="aiConsent" ${ready ? "" : "disabled"} /> <span>Send this photo to Google Gemini to make the preview. It's the only Clearsky feature that leaves your device, and the photo isn't stored by Clearsky.</span></label>
-      <button type="button" class="btn btn-ink ai-go" id="aiGo" disabled>${ready ? "Generate preview" : "Coming soon"}</button>
-      <p class="ai-status" id="aiStatus">${ready ? "Takes about 10 seconds." : "The AI preview isn't switched on yet."}</p>
-    </div>
-    <div class="ai-pair">
-      <figure><img src="${src}" alt="Your photo" /><figcaption>You now</figcaption></figure>
-      <figure class="ai-out" id="aiOut"><div class="ai-empty">${ready ? "Your preview appears here" : "Coming soon"}</div><figcaption id="aiCap">${esc(pick || "")}</figcaption></figure>
+    <div class="ai-lock">
+      <svg class="ai-defs" aria-hidden="true"><filter id="aiMelt" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="4" result="n">
+          <animate attributeName="baseFrequency" dur="14s" values="0.008 0.012;0.012 0.007;0.008 0.012" repeatCount="indefinite"/>
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="70" xChannelSelector="R" yChannelSelector="B"/>
+      </filter></svg>
+      <img class="ai-lock-photo" src="${src}" alt="" />
+      <span class="ai-glow g1"></span><span class="ai-glow g2"></span><span class="ai-glow g3"></span>
+      <span class="ai-sheen"></span>
+      <div class="ai-card">
+        <span class="ai-badge">${LOCK} Premium</span>
+        <h4>See yourself with your new haircut</h4>
+        <p>A photo-real preview of the cut ranked #1 for your face, on your own photo.</p>
+        <a class="ai-upgrade" ${hasUrl ? `href="${esc(CONFIG.upgradeUrl)}"` : 'href="#" data-soon'}>Upgrade to Premium${CONFIG.premiumPrice ? ` · ${esc(CONFIG.premiumPrice)}` : ""}</a>
+        <small class="ai-fine">One-time payment. Your photo is only sent when you generate a preview.</small>
+      </div>
     </div>`;
+  const a = el.querySelector("[data-soon]");
+  if (a) a.addEventListener("click", (e) => { e.preventDefault(); el.querySelector(".ai-fine").textContent = "Premium launches soon."; });
+}
 
-  const go = el.querySelector("#aiGo"), consent = el.querySelector("#aiConsent"), status = el.querySelector("#aiStatus");
-  const out = el.querySelector("#aiOut"), cap = el.querySelector("#aiCap");
+function unlocked(el, src, best, rep) {
+  const ready = !!CONFIG.hairAiEndpoint;
+  el.innerHTML = `
+    <div class="ai-open">
+      <div class="ai-pair">
+        <figure><img src="${src}" alt="Your photo" /><figcaption>You now</figcaption></figure>
+        <figure class="ai-out" id="aiOut"><div class="ai-empty">Your preview appears here</div><figcaption>${esc(best)}</figcaption></figure>
+      </div>
+      <div class="ai-bar">
+        <label class="ai-consent"><input type="checkbox" id="aiConsent" ${ready ? "" : "disabled"} /> <span>Send this photo to Google Gemini to make the preview. It isn't stored by Clearsky.</span></label>
+        <button type="button" class="btn btn-ink" id="aiGo" disabled>${ready ? "Generate" : "Coming soon"}</button>
+      </div>
+      <p class="ai-status" id="aiStatus"></p>
+    </div>`;
+  const go = el.querySelector("#aiGo"), consent = el.querySelector("#aiConsent"), status = el.querySelector("#aiStatus"), out = el.querySelector("#aiOut");
   const sync = () => { go.disabled = !ready || !consent.checked; };
   consent.addEventListener("change", sync);
-
-  el.querySelectorAll(".ai-cut").forEach((b) => b.addEventListener("click", () => {
-    el.querySelectorAll(".ai-cut").forEach((x) => x.classList.toggle("on", x === b));
-    pick = b.dataset.cut; cap.textContent = pick;
-  }));
-
   go.addEventListener("click", async () => {
-    if (!ready || !consent.checked) return;
     go.disabled = true; out.classList.add("busy"); status.textContent = "Generating…";
     try {
       const res = await fetch(CONFIG.hairAiEndpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image: src.split(",")[1], mime: "image/jpeg", style: pick, shape: rep.shape?.name || "" }),
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image: src.split(",")[1], mime: "image/jpeg", style: best, shape: rep.shape?.name || "" }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.image) throw new Error(data.error || `Request failed (${res.status})`);
       out.querySelector(".ai-empty, img")?.remove();
-      const im = new Image(); im.alt = `You with a ${pick}`; im.src = `data:${data.mime || "image/png"};base64,${data.image}`;
+      const im = new Image(); im.alt = `You with a ${best}`; im.src = `data:${data.mime || "image/png"};base64,${data.image}`;
       out.prepend(im);
       status.textContent = "AI-generated. Real results depend on your hair type and your barber.";
-    } catch (e) {
-      status.textContent = `Couldn't make the preview: ${e.message}`;
-    } finally {
-      out.classList.remove("busy"); sync();
-    }
+    } catch (e) { status.textContent = `Couldn't make the preview: ${e.message}`; }
+    finally { out.classList.remove("busy"); sync(); }
   });
 }

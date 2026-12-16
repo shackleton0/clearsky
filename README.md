@@ -30,7 +30,11 @@ Static, no build step: GitHub Pages, Netlify or Vercel.
 
 ## Plan and products
 
-`engine.js` builds a morning/evening routine from the skin reading, with a start week for each step. `plan.js` turns it into a phased plan and a product list; picks live in `products.js` (approximate CAD prices, Amazon.ca search links). Set `amazonTag` in `config.js` once your Amazon Associates account is approved; the affiliate disclosure appears automatically.
+`engine.js` builds a morning/evening routine from the skin reading, with a start week for each step. `plan.js` turns it into a phased plan and a product list; picks live in `products.js` (approximate CAD prices, Amazon.ca search links). Set `amazonTag` in `config.js` to your Amazon.ca Associates tracking ID; every link carries it and the affiliate disclosure appears automatically. For an exact product page instead of a search, paste the product's ASIN (the code after `/dp/` in its Amazon URL) into its `asin` field in `products.js`.
+
+## Premium
+
+The AI cut preview is locked behind a blurred "Upgrade to Premium" card. Set `upgradeUrl` in `config.js` to a Stripe Payment Link. `premiumPreview: true` unlocks it for everyone (testing only); real unlocks need a server-side check.
 
 ## AI hairstyle preview (Gemini)
 

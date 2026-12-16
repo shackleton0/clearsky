@@ -1,11 +1,15 @@
 // Clearsky settings. Safe to commit: nothing secret goes in this file.
 export const CONFIG = {
-  // Amazon Associates tag (e.g. "clearsky-20"). Leave empty until your Associates account is approved.
+  // Amazon Associates (amazon.ca) tracking ID, e.g. "clearsky0c-20". Every product link carries it.
   amazonTag: "",
 
-  // AI hairstyle preview. The Gemini API key must NEVER go in this file or anywhere in the site's code.
-  // It lives on the server as the GEMINI_API_KEY environment variable (see netlify/functions/hairstyle.mjs).
-  // Once the site is deployed on Netlify with that variable set, change this to "/.netlify/functions/hairstyle".
-  // While it's empty, the feature shows as "Coming soon".
+  // Premium. upgradeUrl = your Stripe Payment Link (https://buy.stripe.com/...). Empty shows "Premium launches soon".
+  upgradeUrl: "",
+  premiumPrice: "CA$7.99",
+  // Testing only: true shows the unlocked AI preview to everyone. Real unlocks need server-side checks.
+  premiumPreview: false,
+
+  // AI hairstyle preview. The Gemini key NEVER goes here; it's the GEMINI_API_KEY variable on Netlify.
+  // Once deployed there, set this to "/.netlify/functions/hairstyle".
   hairAiEndpoint: "",
 };

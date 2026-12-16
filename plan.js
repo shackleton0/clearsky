@@ -39,52 +39,52 @@ export function renderPlan(el, regimen) {
     </div>`;
 }
 
+const WHY_FIRST = {
+  spf_mineral: "If you buy one thing, buy this. Daily SPF prevents more visible ageing than any other product.",
+  spf_sheer: "If you buy one thing, buy this. Daily SPF prevents more visible ageing than any other product.",
+};
+
 export function renderShop(el, regimen) {
   const seen = new Set();
   const items = [...regimen.am, ...regimen.pm]
     .filter((s) => PRODUCTS[s.key] && !seen.has(s.key) && seen.add(s.key))
-    .sort((a, b) => a.week - b.week)
     .map((s) => ({ key: s.key, week: s.week, ...PRODUCTS[s.key] }));
+  const heroIdx = Math.max(0, items.findIndex((p) => p.key.startsWith("spf_")));
+  const hero = items[heroIdx];
+  const rest = items.filter((_, i) => i !== heroIdx).sort((a, b) => a.week - b.week);
+  const total = items.reduce((t, p) => t + p.price, 0);
+  const link = (p, cls, label) => `<a class="${cls}" href="${buyUrl(p)}" target="_blank" rel="noopener sponsored">${label}</a>`;
 
   el.innerHTML = `
-    <div class="shop-grid">
-      ${items.map((p) => `
-        <article class="shop-card" data-key="${p.key}" data-price="${p.price}">
-          <header><span class="shop-step">${esc(p.step)}</span><span class="shop-week">${p.week > 1 ? `Week ${p.week}` : "Start now"}</span></header>
-          <p class="shop-brand">${esc(p.brand)}</p>
-          <h4>${esc(p.name)}</h4>
-          <p class="shop-meta">${esc(p.size)} · ≈ ${money(p.price)}</p>
-          ${p.tip ? `<p class="shop-tip">${esc(p.tip)}</p>` : ""}
-          ${p.alt ? `<p class="shop-alt">Budget pick: <a href="${buyUrl(p.alt.brand, p.alt.name)}" target="_blank" rel="noopener sponsored">${esc(p.alt.brand)} ${esc(p.alt.name)}</a> · ≈ ${money(p.alt.price)}</p>` : ""}
-          <footer>
-            <a class="btn btn-ink shop-buy" href="${buyUrl(p.brand, p.name)}" target="_blank" rel="noopener sponsored">Find on Amazon.ca</a>
-            <label class="shop-own"><input type="checkbox" /> I have this</label>
-          </footer>
-        </article>`).join("")}
-    </div>
+    <article class="shop-hero">
+      <div>
+        <p class="shop-kicker">Start here</p>
+        <h4>${esc(p_name(hero))}</h4>
+        <p class="shop-why">${esc(WHY_FIRST[hero.key] || "The most important step in your plan.")}</p>
+      </div>
+      <div class="shop-hero-buy"><b>≈ ${money(hero.price)}</b>${link(hero, "btn btn-ink", "Buy on Amazon")}</div>
+    </article>
+    <ul class="shop-list">
+      ${rest.map((p) => `
+        <li>
+          <span class="shop-step">${esc(p.step)}<small>${p.week > 1 ? `Week ${p.week}` : "Now"}</small></span>
+          <span class="shop-name"><small>${esc(p.brand)}</small>${esc(p.name)}</span>
+          <span class="shop-price">≈ ${money(p.price)}</span>
+          ${link(p, "shop-buy", "Buy")}
+        </li>`).join("")}
+    </ul>
     <div class="shop-total">
-      <div><span class="label">Estimated total</span><b id="shopTotal"></b><small id="shopCount"></small></div>
-      <button type="button" class="btn" id="shopCopy">Copy shopping list</button>
+      <span>Everything in your plan <b>≈ ${money(total)}</b></span>
+      <button type="button" class="shop-copy" id="shopCopy">Copy list</button>
     </div>
-    <p class="shop-note">Prices are estimates and vary by store. Patch-test anything new on your jaw for two days first.${CONFIG.amazonTag ? " As an Amazon Associate, Clearsky earns from qualifying purchases." : ""}</p>`;
-
-  const cards = [...el.querySelectorAll(".shop-card")];
-  const update = () => {
-    const need = cards.filter((c) => !c.querySelector("input").checked);
-    cards.forEach((c) => c.classList.toggle("owned", c.querySelector("input").checked));
-    el.querySelector("#shopTotal").textContent = "≈ " + money(need.reduce((t, c) => t + +c.dataset.price, 0));
-    el.querySelector("#shopCount").textContent = `${need.length} of ${cards.length} products`;
-  };
-  el.addEventListener("change", update);
-  update();
+    <p class="shop-note">Prices are estimates.${CONFIG.amazonTag ? " As an Amazon Associate, Clearsky earns from qualifying purchases." : ""}</p>`;
 
   el.querySelector("#shopCopy").addEventListener("click", async (e) => {
-    const list = cards.filter((c) => !c.querySelector("input").checked).map((c) => {
-      const p = PRODUCTS[c.dataset.key];
-      return `- ${p.step}: ${p.brand} ${p.name} (${p.size}, ≈ ${money(p.price)})`;
-    }).join("\n");
-    try { await navigator.clipboard.writeText("My Clearsky shopping list\n" + list); e.target.textContent = "Copied"; }
+    const list = items.map((p) => `- ${p.step}: ${p.brand} ${p.name} (≈ ${money(p.price)}) ${buyUrl(p)}`).join("\n");
+    try { await navigator.clipboard.writeText("My Clearsky products\n" + list); e.target.textContent = "Copied"; }
     catch { e.target.textContent = "Couldn't copy"; }
-    setTimeout(() => (e.target.textContent = "Copy shopping list"), 1800);
+    setTimeout(() => (e.target.textContent = "Copy list"), 1800);
   });
 }
+
+const p_name = (p) => `${p.brand} ${p.name}`;
