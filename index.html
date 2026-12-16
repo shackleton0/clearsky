@@ -132,8 +132,8 @@
             <p class="stage-sub">Open the camera or upload a photo to start</p>
           </div>
           <div class="cam-guide" aria-hidden="true">
-            <div class="cam-oval"></div>
-            <p class="cam-hint">Fit your face in the oval &middot; chin level &middot; phone at eye height</p>
+            <div class="cam-oval"><i class="tk t"></i><i class="tk r"></i><i class="tk b"></i><i class="tk l"></i></div>
+            <p class="cam-hint"><span class="cam-dot"></span>Align your face<em>Chin level · eyes on the lens</em></p>
           </div>
           <button type="button" class="cam-light" id="lightBtn" aria-pressed="false" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -210,7 +210,7 @@
       </div>
 
       <div class="block glass">
-        <header class="block-head"><p class="numeral-sm">II</p><h3>Your plan</h3><p class="muted">Built from your skin reading. Start with the basics, then add one active at a time so you know what's working.</p></header>
+        <header class="block-head"><p class="numeral-sm">II</p><h3>Your plan</h3><p class="muted">What to use, when to start it, and what it will fix.</p></header>
         <div class="plan" id="plan"></div>
       </div>
 
@@ -235,8 +235,12 @@
       </div>
 
       <div class="block glass">
-        <header class="block-head"><p class="numeral-sm">VI</p><h3>Measurements</h3><p class="muted">The shaded band is the typical range. Ranges describe averages, not ideals.</p></header>
-        <div class="table" id="measureTable"></div>
+        <header class="block-head"><p class="numeral-sm">VI</p><h3>Measurements</h3><p class="muted">Fourteen readings of your face's geometry and proportion.</p></header>
+        <details class="measure-drop">
+          <summary><span>See all measurements</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+          <p class="measure-note">The shaded band is the typical range. Ranges describe averages, not ideals.</p>
+          <div class="table" id="measureTable"></div>
+        </details>
       </div>
 
       <div class="block glass">

@@ -2,41 +2,35 @@
 import { PRODUCTS, buyUrl } from "./products.js";
 import { CONFIG } from "./config.js";
 
-const PHASES = [
-  { from: 1, to: 2, title: "Weeks 1–2", lead: "The basics", note: "Cleanse, moisturise, protect. Let your skin settle before adding anything active." },
-  { from: 3, to: 4, title: "Weeks 3–4", lead: "Add your serum", note: "One new product at a time. If something stings for more than a minute, drop back." },
-  { from: 5, to: 6, title: "Weeks 5–6", lead: "Start the retinoid", note: "Two nights a week to begin. Dryness and flaking in the first month are normal." },
-  { from: 7, to: 99, title: "Week 7 on", lead: "Full routine", note: "Add the alternate-night treatment. Judge results at 12 weeks, not before." },
-];
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const money = (n) => `CA$${Math.round(n)}`;
 
 export function renderPlan(el, regimen) {
-  const all = [...regimen.am.map((s) => ({ ...s, when: "Morning" })), ...regimen.pm.map((s) => ({ ...s, when: "Evening" }))].filter((s) => !s.dup);
-  const phases = PHASES.map((p) => ({ ...p, steps: all.filter((s) => s.week >= p.from && s.week <= p.to) })).filter((p) => p.steps.length);
-
-  const prodLine = (s) => {
-    const p = PRODUCTS[s.key];
-    return p ? `<span class="plan-prod">${esc(p.brand)} ${esc(p.name)}</span>` : "";
-  };
-  const routine = (list) => list.map((s) => `
-      <li><span class="item-text">${esc(s.text)}${s.week > 1 ? ` <em class="plan-from">from week ${s.week}</em>` : ""}</span>${prodLine(s)}<span class="why">${esc(s.why)}</span></li>`).join("");
+  const label = (s) => (PRODUCTS[s.key] ? PRODUCTS[s.key].step : s.text);
+  const flow = (list) => list.map((s) => `<li>${esc(label(s))}${s.week > 1 ? `<sup>wk ${s.week}</sup>` : ""}</li>`).join("");
+  const seen = new Set();
+  const steps = [...regimen.am.map((s) => ({ ...s, when: "Morning" })), ...regimen.pm.map((s) => ({ ...s, when: "Evening" }))]
+    .filter((s) => !s.dup && PRODUCTS[s.key] && !seen.has(s.key) && seen.add(s.key))
+    .sort((a, b) => a.week - b.week);
 
   el.innerHTML = `
-    <ol class="plan-phases">
-      ${phases.map((p, i) => `
-        <li class="plan-phase">
-          <p class="plan-when"><b>${p.title}</b><span>${i + 1}/${phases.length}</span></p>
-          <h4>${p.lead}</h4>
-          <ul>${p.steps.map((s) => `<li><i class="plan-dot ${s.when === "Morning" ? "am" : "pm"}"></i>${esc(s.text)}</li>`).join("")}</ul>
-          <p class="plan-note">${p.note}</p>
-        </li>`).join("")}
+    <div class="flow">
+      <div><p class="flow-label"><i class="plan-dot am"></i>Morning</p><ol>${flow(regimen.am)}</ol></div>
+      <div><p class="flow-label"><i class="plan-dot pm"></i>Evening</p><ol>${flow(regimen.pm)}</ol></div>
+    </div>
+    <ol class="fixes">
+      ${steps.map((s) => { const p = PRODUCTS[s.key]; return `
+        <li>
+          <p class="fix-when">${s.week > 1 ? `Week ${s.week}` : "Start now"} · ${s.when}</p>
+          <div>
+            <h4>${esc(p.fixes)}</h4>
+            <p class="fix-prod">${esc(p.brand)} ${esc(p.name)}</p>
+            <p class="fix-how">${esc(p.how)}</p>
+          </div>
+        </li>`; }).join("")}
     </ol>
-    <div class="regimen plan-routine">
-      <div><p class="label"><i class="plan-dot am"></i>Morning</p><ol>${routine(regimen.am)}</ol></div>
-      <div><p class="label"><i class="plan-dot pm"></i>Evening</p><ol>${routine(regimen.pm)}</ol></div>
-    </div>`;
+    <p class="plan-foot">Add one new product at a time. Give each one 8 to 12 weeks before you judge it.</p>`;
 }
 
 const WHY_FIRST = {
