@@ -1,6 +1,7 @@
 import { CONFIG } from "./config.js";
 import { localPlan, region } from "./region.js";
-import { accountsOn, initAuth, mountNavAccount, onAuth, currentUser, hasAccess, currentPlan, signIn, redeem } from "./auth.js";
+import { accountsOn, initAuth, mountNavAccount, onAuth, currentUser, hasAccess, currentPlan, signIn, signInEmail, redeem } from "./auth.js";
+import { CONFIG } from "./config.js";
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
@@ -23,7 +24,7 @@ el.querySelectorAll(".plan-cta").forEach((a) => a.addEventListener("click", (e) 
   if (!accountsOn()) { if (a.hasAttribute("data-soon")) { e.preventDefault(); msg.textContent = "Launching soon."; } return; }
   e.preventDefault();
   const user = currentUser();
-  if (!user) { signIn(location.href.split("#")[0] + "#account").catch((x) => (msg.textContent = x.message)); return; }
+  if (!user) { panel.scrollIntoView({ behavior: "smooth", block: "center" }); document.getElementById("emailInput")?.focus(); msg.textContent = "Create your account first: enter your email above."; return; }
   if (hasAccess()) { msg.textContent = "Already included in your plan."; return; }
   if (a.hasAttribute("data-soon")) { msg.textContent = "Card payments are launching soon. Have a code? Enter it above."; document.getElementById("codeInput")?.focus(); return; }
   // Stripe Payment Links accept these, so the payment can be matched to this account.
@@ -40,9 +41,18 @@ function drawPanel() {
   panel.hidden = false;
   const user = currentUser();
   if (!user) {
-    panel.innerHTML = `<div><p class="label">Step 1</p><h3>Create your account</h3><p class="muted">Sign in with Google so your plan follows you to any device.</p></div>
-      <button type="button" class="btn btn-ink" id="gSign">Continue with Google</button>`;
-    panel.querySelector("#gSign").onclick = () => signIn(location.href.split("#")[0] + "#account").catch((x) => alert(x.message));
+    panel.innerHTML = `<div><p class="label">Step 1</p><h3>Create your account</h3><p class="muted">Enter your email and we'll send you a sign-in link. No password needed.</p></div>
+      <form class="code-form" id="emailForm"><input id="emailInput" type="email" autocomplete="email" placeholder="you@gmail.com" aria-label="Email" required style="text-transform:none;letter-spacing:0"><button class="btn btn-ink" type="submit">Email me a link</button>
+      ${CONFIG.googleSignIn ? `<button type="button" class="btn btn-glass" id="gSign">Continue with Google</button>` : ""}<small class="code-msg" role="status"></small></form>`;
+    const f = panel.querySelector("#emailForm"), m = f.querySelector(".code-msg");
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const b = f.querySelector("button[type=submit]"); b.disabled = true; m.style.color = ""; m.textContent = "Sending…";
+      try { await signInEmail(f.emailInput.value); m.style.color = "#2f8a5b"; m.textContent = "Check your inbox (and spam) for the link from Supabase. Open it on this device."; }
+      catch (x) { m.textContent = x.message; }
+      b.disabled = false;
+    };
+    panel.querySelector("#gSign")?.addEventListener("click", () => signIn(location.href.split("#")[0] + "#account").catch((x) => alert(x.message)));
     return;
   }
   if (hasAccess()) {

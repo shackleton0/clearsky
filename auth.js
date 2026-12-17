@@ -45,6 +45,14 @@ export async function signIn(next = location.href) {
   await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: next } });
 }
 
+// Email sign-in: Supabase emails a one-time link; clicking it signs the person in.
+export async function signInEmail(email, next = location.href.split("#")[0] + "#account") {
+  await initAuth();
+  if (!sb) throw new Error("Accounts aren't available right now.");
+  const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: next } });
+  if (error) throw new Error(/rate|too many/i.test(error.message) ? "Too many emails sent. Wait a few minutes and try again." : error.message);
+}
+
 export async function signOut() {
   await sb?.auth.signOut();
   user = null; plan = "free"; emit();
@@ -70,7 +78,7 @@ export function mountNavAccount() {
   const draw = () => {
     if (!user) {
       box.innerHTML = `<button type="button" class="acct-in">Sign in</button>`;
-      box.querySelector("button").onclick = () => signIn().catch((e) => alert(e.message));
+      box.querySelector("button").onclick = () => CONFIG.googleSignIn ? signIn().catch((e) => alert(e.message)) : (location.href = "pricing.html#account");
       return;
     }
     const name = user.user_metadata?.full_name || user.email || "Account";
