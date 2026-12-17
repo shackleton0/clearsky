@@ -20,7 +20,22 @@ export function renderPlan(el, regimen) {
       <div><p class="flow-label"><i class="plan-dot pm"></i>Evening</p><ol>${flow(regimen.pm)}</ol></div>
     </div>
     <ol class="fixes">
-      ${steps.map((s) => { const p = PRODUCTS[s.key]; return `
+      ${steps.slice(0, 3).map(fixRow).join("")}
+    </ol>
+    ${steps.length > 3 ? `<details class="more-drop plan-more">
+      <summary><span>See the full plan</span><small>${steps.length - 3} more steps</small><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+      <ol class="fixes">${steps.slice(3).map(fixRow).join("")}</ol>
+      <p class="plan-foot">Add one new product at a time. Give each one 8 to 12 weeks before you judge it.</p>
+    </details>` : ""}
+    <a class="skin-check" href="pricing.html" target="_blank" rel="noopener">
+      <span class="skin-check-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></span>
+      <span><b>Skin check</b><small>Premium: take a close-up of your skin each month and your plan adjusts to what it sees.</small></span>
+    </a>`;
+}
+
+function fixRow(s) {
+  const p = PRODUCTS[s.key];
+  return `
         <li>
           <p class="fix-when">${s.week > 1 ? `Week ${s.week}` : "Start now"} · ${s.when}</p>
           <div>
@@ -28,9 +43,7 @@ export function renderPlan(el, regimen) {
             <p class="fix-prod">${esc(p.brand)} ${esc(p.name)}</p>
             <p class="fix-how">${esc(p.how)}</p>
           </div>
-        </li>`; }).join("")}
-    </ol>
-    <p class="plan-foot">Add one new product at a time. Give each one 8 to 12 weeks before you judge it.</p>`;
+        </li>`;
 }
 
 const WHY_FIRST = {

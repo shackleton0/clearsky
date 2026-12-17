@@ -31,5 +31,6 @@ export function unlockBar(count, what) {
 export function gate(items, free, render) {
   if (premium() || items.length <= free) return items.map((i) => render(i, false)).join("");
   const open = items.slice(0, free).map((i) => render(i, false)).join("");
-  return open + `<a class="locked-wrap" href="pricing.html" target="_blank" rel="noopener" aria-label="Unlock with Premium"><span class="locked" aria-hidden="true">${items.slice(free).map((i) => render(i, true)).join("")}</span><span class="lock-badge">${LOCK_SVG}</span></a>`;
+  const shut = items.slice(free, free + 2);
+  return open + `<a class="locked-wrap" href="pricing.html" target="_blank" rel="noopener" aria-label="Unlock with Premium"><span class="locked" aria-hidden="true">${shut.map((i) => render(i, true)).join("")}</span><span class="lock-badge">${LOCK_SVG}</span></a>`;
 }

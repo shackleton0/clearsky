@@ -281,13 +281,23 @@ function renderReport(r) {
   ];
   $("keyfigs").innerHTML = figs.map(([k, v, u]) => `<div><dt>${k}</dt><dd>${v}<small>${u}</small></dd></div>`).join("");
 
-  $("measureTable").innerHTML = gate(measurementTable(g, sc), 4, (m, lk) => {
-    const pos = (v) => Math.max(0, Math.min(100, ((v - m.min) / (m.max - m.min)) * 100));
+  const KEYS = ["Facial symmetry", "Canthal tilt", "Jaw contour", "Width-to-height"];
+  const rows = measurementTable(g, sc);
+  const pos = (m, v) => Math.max(0, Math.min(100, ((v - m.min) / (m.max - m.min)) * 100));
+  const word = { within: "Typical", above: "Above typical", below: "Below typical", check: "Check" };
+  $("measureKeys").innerHTML = rows.filter((m) => KEYS.includes(m.label)).map((m) => `
+    <div class="mkey">
+      <p class="mkey-label">${m.label}</p>
+      <p class="mkey-val">${m.fmt}<small>${m.unit}</small></p>
+      <div class="range"><span class="band" style="left:${pos(m, m.range[0])}%;width:${pos(m, m.range[1]) - pos(m, m.range[0])}%"></span><span class="dot" data-left="${pos(m, m.value)}"></span></div>
+      <p class="mkey-note ${m.status.toLowerCase()}">${word[m.status.toLowerCase()] || m.status}</p>
+    </div>`).join("");
+  $("measureTable").innerHTML = gate(rows.filter((m) => !KEYS.includes(m.label)), 3, (m, lk) => {
     const T = (t) => (lk ? scramble(t) : t);
     return `<div class="row">
       <div class="name">${T(m.label)}<small>${T(m.note)}</small></div>
       <div class="val">${T(m.fmt)}<small>${m.unit}</small></div>
-      <div class="range"><span class="band" style="left:${lk ? 30 : pos(m.range[0])}%;width:${lk ? 30 : pos(m.range[1]) - pos(m.range[0])}%"></span><span class="dot" data-left="${lk ? 50 : pos(m.value)}"></span></div>
+      <div class="range"><span class="band" style="left:${lk ? 30 : pos(m, m.range[0])}%;width:${lk ? 30 : pos(m, m.range[1]) - pos(m, m.range[0])}%"></span><span class="dot" data-left="${lk ? 50 : pos(m, m.value)}"></span></div>
       <div class="status-tag ${lk ? "" : m.status}">${lk ? "•••" : m.status}</div>
     </div>`;
   });
@@ -320,12 +330,19 @@ function renderRecommendations(r) {
   $("palette").innerHTML = gate(rep.colour.palette, 3, (c, lk) => `<span class="pal"><i style="--c:${lk ? "#c9d3de" : c.hex}"></i>${lk ? scramble(c.name) : c.name}</span>`);
   $("colourLines").innerHTML = gate(rep.colour.lines, 1, li);
 
-  $("recs").innerHTML = rep.sections.filter((s) => s.items.length).map((s) => `
+  const group = (s) => `
     <div class="rec-group">
       <h4>${s.title}</h4>
       <p class="label">${s.lead}</p>
       <ul>${s.title === "Lifestyle" ? s.items.map((i) => li(i)).join("") : gate(s.title === "Hair" ? padHair(s.items, rep) : s.items, 1, li)}</ul>
-    </div>`).join("");
+    </div>`;
+  const secs = rep.sections.filter((s) => s.items.length);
+  const main = secs.filter((s) => ["Hair", "Frames"].includes(s.title)), more = secs.filter((s) => !main.includes(s));
+  $("recs").innerHTML = main.map(group).join("") + (more.length ? `
+    <details class="more-drop">
+      <summary><span>More recommendations</span><small>${more.map((s) => s.title).join(", ")}</small><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+      ${more.map(group).join("")}
+    </details>` : "");
 }
 
 // Show a few more locked rows than the short list, so the hidden ranking feels as deep as it is.
