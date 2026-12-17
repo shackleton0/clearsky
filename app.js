@@ -5,6 +5,7 @@ import { buildReport, measurementTable, skinTable } from "./engine.js";
 import { renderPlan, renderShop } from "./plan.js";
 import { initAiHair } from "./aihair.js";
 import { renderEssentials } from "./essentials.js";
+import { renderCheckin } from "./checkin.js";
 import { gate, scramble, premium } from "./lock.js";
 import { drawOverlay, addChips, clearOverlay, addHairTint } from "./stageoverlay.js";
 import { SPARSE, CONT } from "./meshdata.js";
@@ -359,6 +360,7 @@ function renderReport(r) {
       <small>${s.note} · ${s.value} ${s.unit}</small>
     </article>`).join("");
 
+  try { renderCheckin($("checkin"), r); } catch (e) { console.error(e); }
   renderHair(r);
   renderRecommendations(r);
   requestAnimationFrame(() => setTimeout(() => document.querySelectorAll(".range .dot").forEach((d) => (d.style.left = d.dataset.left + "%")), 400));

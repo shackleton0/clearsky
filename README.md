@@ -49,3 +49,9 @@ Never put the API key in `config.js` or any file in this repo.
 ## Light vs in-depth scan
 
 Light scan uses Face Landmarker only. In-depth scan also runs MediaPipe's multiclass selfie segmenter (`hair.js`, loaded on demand) to read hair length, texture, the real hairline and temple coverage. These feed the haircut ranking (`len` and `tx` on each cut in `engine.js`), and people can correct length and texture in the "Your hair" block.
+
+## Weekly check-in
+
+`checkin.js` turns the skin reading (redness, texture, T-zone shine, under-eye) into a 0 to 100 skin score with four sub-scores, a tier (Starting, Building, Clear, ClearSky) and a target. Face geometry is left out on purpose: it can't change, skin can. Each usable scan (capture confidence 55% or more) is saved as a few numbers in `localStorage` (no photos; a same-day rescan replaces that day). The report then shows the change since the last check-in, a personal best, a weekly streak, the next check-in date with a calendar reminder, and one step for the week.
+
+Free: the score, sub-scores, change since last time and a steady step for the weakest area. Plus: an 8-week program (Reset, Target, Optimise) whose weekly step adapts to whether the focus score rose, held or dropped, and the full trend chart. The rules are `BASIC`, `ACTIVE` and `weeklyStep` in `checkin.js`.
