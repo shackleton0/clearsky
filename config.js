@@ -1,5 +1,10 @@
 // Clearsky settings. Safe to commit: nothing secret goes in this file.
 export const CONFIG = {
+  // Accounts (Google sign-in) and access codes, through Supabase. Both values are public by design.
+  // Supabase > Project Settings > API: copy "Project URL" and the "anon public" key. Leave empty to turn accounts off.
+  supabaseUrl: "",
+  supabaseAnonKey: "",
+
   // Amazon Associates (amazon.ca) tracking ID, e.g. "clearsky0c-20". Every product link carries it.
   amazonTag: "",
 

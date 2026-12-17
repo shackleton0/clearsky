@@ -55,3 +55,11 @@ Light scan uses Face Landmarker only. In-depth scan also runs MediaPipe's multic
 `checkin.js` turns the skin reading (redness, texture, T-zone shine, under-eye) into a 0 to 100 skin score with four sub-scores, a tier (Starting, Building, Clear, ClearSky) and a target. Face geometry is left out on purpose: it can't change, skin can. A score is only given when the photo passes `skinQuality`: face at least 300 px wide in the original image, sharp, skin brightness L* 45 to 88, cheeks within 7 L* of each other, and head within 12° of straight on. Otherwise the report says why, with fixes, and skin readings and skin-based advice are held back (a basic routine is shown instead). Each usable scan is saved as a few numbers in `localStorage` (no photos; a same-day rescan replaces that day). The report then shows the change since the last check-in, a personal best, a weekly streak, the next check-in date with a calendar reminder, and one step for the week.
 
 Free: the score, sub-scores, change since last time and a steady step for the weakest area. Plus: an 8-week program (Reset, Target, Optimise) whose weekly step adapts to whether the focus score rose, held or dropped, and the full trend chart. The rules are `BASIC`, `ACTIVE` and `weeklyStep` in `checkin.js`.
+
+## Accounts and access codes (Supabase)
+
+Off until `supabaseUrl` and `supabaseAnonKey` are set in `config.js`. Then a "Sign in" button appears in the nav, and the pricing page asks people to sign in with Google first, then enter a code or choose a plan.
+
+- `supabase.sql` creates `profiles` (one per account, made on first sign-in), `coupons`, `redeem_code()` and `my_access()`. Codes can only be checked by the database, never read from the site.
+- `TRIAL2027` gives the Elite plan (every feature). Switch it off for everyone with `update public.coupons set active = false where code = 'TRIAL2027';` in the SQL Editor.
+- Stripe Payment Links get `client_reference_id` (the user's id) and `prefilled_email`, so a future webhook can set `profiles.plan` for paid users.

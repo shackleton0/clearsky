@@ -1,0 +1,78 @@
+-- Clearsky accounts, profiles and access codes.
+-- Paste this whole file into Supabase > SQL Editor > New query, then Run. Safe to run again.
+
+-- 1. Profiles: one per account, created automatically when someone signs in with Google.
+create table if not exists public.profiles (
+  id uuid primary key references auth.users on delete cascade,
+  email text,
+  full_name text,
+  avatar_url text,
+  plan text not null default 'free',        -- free | plus | pro | elite
+  coupon text,                              -- the code that gave them their plan, if any
+  plan_since timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+drop policy if exists "read own profile" on public.profiles;
+create policy "read own profile" on public.profiles for select using (auth.uid() = id);
+-- No insert/update policies: people can't give themselves a plan. Only the functions below can.
+
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, email, full_name, avatar_url)
+  values (new.id, new.email, new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'avatar_url')
+  on conflict (id) do nothing;
+  return new;
+end $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- 2. Codes. Nobody can read this table from the website; codes are only checked by redeem_code().
+create table if not exists public.coupons (
+  code text primary key,
+  plan text not null default 'elite',
+  active boolean not null default true,
+  note text,
+  created_at timestamptz not null default now()
+);
+alter table public.coupons enable row level security;
+
+insert into public.coupons (code, plan, active, note)
+values ('TRIAL2027', 'elite', true, 'Free access to every feature until switched off')
+on conflict (code) do nothing;
+
+-- 3. Redeem a code for the signed-in user.
+create or replace function public.redeem_code(p_code text) returns json
+language plpgsql security definer set search_path = public as $$
+declare c public.coupons;
+begin
+  if auth.uid() is null then return json_build_object('ok', false, 'error', 'Sign in first.'); end if;
+  select * into c from public.coupons where code = upper(trim(p_code));
+  if not found or not c.active then return json_build_object('ok', false, 'error', 'That code isn''t valid.'); end if;
+  insert into public.profiles (id) values (auth.uid()) on conflict (id) do nothing;
+  update public.profiles set plan = c.plan, coupon = c.code, plan_since = now() where id = auth.uid();
+  return json_build_object('ok', true, 'plan', c.plan);
+end $$;
+
+-- 4. What the signed-in user can use right now. A plan that came from a code ends
+--    the moment that code is switched off.
+create or replace function public.my_access() returns json
+language sql security definer stable set search_path = public as $$
+  select json_build_object(
+    'plan', case when p.coupon is not null and not coalesce(c.active, false) then 'free' else p.plan end,
+    'coupon', p.coupon)
+  from public.profiles p left join public.coupons c on c.code = p.coupon
+  where p.id = auth.uid();
+$$;
+
+revoke all on function public.redeem_code(text) from anon;
+revoke all on function public.my_access() from anon;
+grant execute on function public.redeem_code(text) to authenticated;
+grant execute on function public.my_access() to authenticated;
+
+-- Handy commands (run in the SQL Editor when you need them):
+--   Turn the trial off for everyone:  update public.coupons set active = false where code = 'TRIAL2027';
+--   Turn it back on:                  update public.coupons set active = true  where code = 'TRIAL2027';
+--   See who signed up / redeemed:     select email, plan, coupon, plan_since, created_at from public.profiles order by created_at desc;

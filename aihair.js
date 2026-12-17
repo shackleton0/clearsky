@@ -4,6 +4,7 @@
 import { CONFIG } from "./config.js";
 import { region } from "./region.js";
 import { scramble } from "./lock.js";
+import { hasAccess } from "./auth.js";
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -16,9 +17,9 @@ function toJpeg(img, max = 1024) {
   return c.toDataURL("image/jpeg", 0.9);
 }
 
-// Placeholder: real unlocks must be checked on a server (e.g. a Stripe webhook), never trusted from the browser.
+// The plan comes from the user's account (auth.js); the database decides it, not the browser.
 export function isPremium() {
-  return CONFIG.premiumPreview === true;
+  return CONFIG.premiumPreview === true || hasAccess();
 }
 
 const LOCK = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>`;

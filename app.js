@@ -6,6 +6,7 @@ import { renderPlan, renderShop } from "./plan.js";
 import { initAiHair } from "./aihair.js";
 import { renderEssentials } from "./essentials.js";
 import { renderCheckin, skinQuality } from "./checkin.js";
+import { initAuth, mountNavAccount, onAuth } from "./auth.js";
 import { gate, scramble, premium } from "./lock.js";
 import { drawOverlay, addChips, clearOverlay, addHairTint } from "./stageoverlay.js";
 import { SPARSE, CONT } from "./meshdata.js";
@@ -22,6 +23,11 @@ let fileset = null, segmenter = null, segLoading = null, scanMode = "light";
 const setStatus = (msg, err = false) => { statusEl.textContent = msg; statusEl.classList.toggle("error", err); };
 const setProgress = (p) => (progressBar.style.width = `${p}%`);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- Account: re-draw the report when someone signs in, out, or redeems a code ----------
+mountNavAccount();
+onAuth(() => { if (last) renderReport(last); });
+initAuth();
 
 // ---------- Model ----------
 (async function loadModel() {

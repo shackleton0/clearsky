@@ -927,3 +927,28 @@ body.ringlight .cam-hint { background: rgba(10,20,34,.55); }
 .ci-fixes li { display: grid; gap: 2px; padding: 14px 18px; border-radius: 18px; background: #f4f7fb; }
 .ci-fixes b { font-weight: 500; }
 .ci-fixes span { font-size: .88rem; color: var(--ink-2); }
+
+/* ---------- Accounts ---------- */
+.nav-end { justify-self: end; display: flex; align-items: center; gap: 10px; }
+.acct { display: flex; align-items: center; }
+.acct-in { font: inherit; font-size: .85rem; font-weight: 500; color: var(--ink-2); background: none; border: 0; cursor: pointer; padding: 8px 6px; }
+.acct-in:hover { color: var(--ink); }
+.acct-menu { position: relative; }
+.acct-menu summary { list-style: none; cursor: pointer; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #dbe8f6; color: #2f6aa6; font-weight: 600; }
+.acct-menu summary::-webkit-details-marker { display: none; }
+.acct-menu summary img { width: 100%; height: 100%; object-fit: cover; }
+.acct-pop { position: absolute; right: 0; top: 44px; min-width: 240px; padding: 16px 18px; border-radius: 18px; background: #fff; box-shadow: 0 18px 40px -16px rgba(12,26,44,.3); border: 1px solid var(--rule); display: grid; gap: 4px; z-index: 50; }
+.acct-pop b { font-weight: 500; }
+.acct-pop small { color: var(--ink-3); font-size: .78rem; overflow-wrap: anywhere; }
+.acct-plan { margin: 8px 0 4px; font-size: .85rem; color: #2f6aa6; }
+.acct-link { font-size: .85rem; color: #3f7fc4; text-decoration: underline; text-underline-offset: 3px; }
+.acct-out { justify-self: start; margin-top: 8px; font: inherit; font-size: .85rem; color: var(--ink-3); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+.acct-panel { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; padding: 28px 32px; margin: 0 auto 28px; max-width: 1100px; scroll-margin-top: 100px; }
+.acct-panel h3 { margin-bottom: 6px; }
+.acct-panel .muted { margin: 0; font-size: .9rem; }
+.acct-panel .label { margin-bottom: .5rem; }
+.code-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.code-form input { font: inherit; font-size: 1rem; letter-spacing: .08em; text-transform: uppercase; padding: 12px 18px; border-radius: 999px; border: 1px solid var(--rule-2); background: #fff; min-width: 200px; }
+.code-form input:focus { outline: 2px solid rgba(79,127,174,.45); outline-offset: 2px; }
+.code-msg { flex-basis: 100%; color: #b3563f; font-size: .85rem; min-height: 1em; }
+@media print { .acct { display: none; } }
