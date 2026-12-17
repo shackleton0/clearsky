@@ -118,30 +118,6 @@
     <!-- STUDIO -->
     <section id="studio" class="section">
       <div class="studio reveal">
-        <div class="studio-copy">
-          <p class="label">02 · Analysis</p>
-          <h2 class="studio-title">Scan your face,<br /><em>in one photo.</em></h2>
-          <p class="lede studio-lede">Face a window, hair off your forehead, no filters. It takes about ten seconds.</p>
-
-          <div class="segmented glass" role="radiogroup" aria-label="Rank styles for">
-            <span class="seg-thumb" aria-hidden="true"></span>
-            <button role="radio" data-style="masc" aria-checked="false">Men's</button>
-            <button role="radio" data-style="neutral" aria-checked="true" class="active">All</button>
-            <button role="radio" data-style="fem" aria-checked="false">Women's</button>
-          </div>
-
-          <div class="actions">
-            <button class="btn btn-ink" id="camBtn">Open camera <span aria-hidden="true" style="margin-left:6px">→</span></button>
-            <button class="btn btn-ink" id="captureBtn" hidden>Capture</button>
-            <label class="btn btn-glass" for="fileInput">Upload a photo</label>
-            <input type="file" id="fileInput" accept="image/*" hidden />
-          </div>
-
-          <div class="progress" id="progress"><i></i></div>
-          <p class="status" id="status" role="status">Preparing the analysis model…</p>
-          <p class="privacy">Processed on your device. Nothing is stored or sent.</p>
-        </div>
-
         <div class="stage" id="stage">
           <video id="video" playsinline muted></video>
           <img id="photo" alt="" />
@@ -162,6 +138,33 @@
           <div class="sweep" aria-hidden="true"></div>
         </div>
 
+        <div class="studio-copy">
+          <p class="label">02 · Analysis</p>
+          <h2 class="studio-title">Take your photo</h2>
+          <ol class="studio-steps">
+            <li><span>1</span>Face a window</li>
+            <li><span>2</span>Hair off your forehead</li>
+            <li><span>3</span>No filters or glasses</li>
+          </ol>
+
+          <div class="segmented glass" role="radiogroup" aria-label="Rank styles for">
+            <span class="seg-thumb" aria-hidden="true"></span>
+            <button role="radio" data-style="masc" aria-checked="false">Men's</button>
+            <button role="radio" data-style="neutral" aria-checked="true" class="active">All</button>
+            <button role="radio" data-style="fem" aria-checked="false">Women's</button>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-ink" id="camBtn">Open camera <span aria-hidden="true" style="margin-left:6px">→</span></button>
+            <button class="btn btn-ink" id="captureBtn" hidden>Capture</button>
+            <label class="btn btn-glass" for="fileInput">Upload a photo</label>
+            <input type="file" id="fileInput" accept="image/*" hidden />
+          </div>
+
+          <div class="progress" id="progress"><i></i></div>
+          <p class="status" id="status" role="status">Preparing the analysis model…</p>
+          <p class="privacy">Processed on your device. Nothing is stored or sent.</p>
+        </div>
       </div>
     </section>
 
