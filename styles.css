@@ -843,3 +843,10 @@ body.ringlight .cam-hint { background: rgba(10,20,34,.55); }
 @keyframes chipIn { to { opacity: 1; transform: none; } }
 @media (max-width: 600px) { .stage-chip { padding: 8px 11px; } .stage-chip b { font-size: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .stage-ov.on .ov-mesh { clip-path: none; } }
+
+.glasses-ask { display: flex; align-items: center; gap: 12px; margin-top: 22px; padding: 14px 4px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); text-decoration: none; color: var(--ink); }
+.glasses-ask span { font-size: .95rem; font-weight: 500; }
+.glasses-ask small { flex: 1; font-size: .84rem; color: var(--ink-3); }
+.glasses-ask svg { width: 14px; height: 14px; fill: none; stroke: #3f7fc4; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.glasses-ask:hover svg { transform: translateX(3px); }
+@media (max-width: 600px) { .glasses-ask { flex-wrap: wrap; } .glasses-ask small { flex-basis: 100%; order: 3; } }

@@ -5,7 +5,7 @@ import { buildReport, measurementTable, skinTable } from "./engine.js";
 import { renderPlan, renderShop } from "./plan.js";
 import { initAiHair } from "./aihair.js";
 import { renderEssentials } from "./essentials.js";
-import { gate, scramble } from "./lock.js";
+import { gate, scramble, premium } from "./lock.js";
 import { drawOverlay, addChips, clearOverlay } from "./stageoverlay.js";
 
 const $ = (id) => document.getElementById(id);
@@ -341,8 +341,13 @@ function renderRecommendations(r) {
       <ul>${s.title === "Lifestyle" ? s.items.map((i) => li(i)).join("") : gate(s.title === "Hair" ? padHair(s.items, rep) : s.items, 1, li)}</ul>
     </div>`;
   const secs = rep.sections.filter((s) => s.items.length);
-  const main = secs.filter((s) => ["Hair", "Frames"].includes(s.title)), more = secs.filter((s) => !main.includes(s));
-  $("recs").innerHTML = main.map(group).join("") + (more.length ? `
+  const frames = secs.find((s) => s.title === "Frames");
+  const main = secs.filter((s) => s.title === "Hair");
+  const more = secs.filter((s) => s.title !== "Hair" && s.title !== "Frames");
+  // Glasses are only suggested to Premium users who ask for them; most people don't wear any.
+  const glasses = premium() && frames ? group({ ...frames, title: "Glasses", lead: "Frames sized to your face" })
+    : `<a class="glasses-ask" href="pricing.html" target="_blank" rel="noopener"><span>Wear glasses?</span><small>Get frames sized and shaped for your face with Premium</small><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg></a>`;
+  $("recs").innerHTML = main.map(group).join("") + glasses + (more.length ? `
     <details class="more-drop">
       <summary><span>More recommendations</span><small>${more.map((s) => s.title).join(", ")}</small><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
       ${more.map(group).join("")}

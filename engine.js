@@ -204,8 +204,6 @@ export function buildReport(r, pref) {
     const bRank = rank(BEARDS, { chin: "chin", side: "width", crisp: "crisp", cover: "cover" }, N, why);
     bRank.slice(0, 2).forEach((b) => beard.push(item(b.o.name, cap(b.reasons.join("; ") || "suits your lower-face proportions") + ".")));
     if (N.crisp > 0.4) beard.push(item("Neckline one to two fingers above the Adam's apple, curving to the back of the jaw", `Jaw contour ${f(g.jawAngle, 0)}°: a crisp neckline makes the jaw edge look sharper.`));
-    if (N.chin > 0.5) cand.push({ score: N.chin * 0.8, title: "Extend the lower face", text: `Lower third ${p(g.thirds[2])}, chin-to-philtrum ${f(g.chinPhiltrum)}. ${bRank[0].o.name} adds the length you're missing.` });
-    if (N.crisp > 0.6) cand.push({ score: N.crisp * 0.7, title: "Build a jaw edge", text: `At ${f(g.jawAngle, 0)}° your jaw reads soft. A ${bRank[0].o.name.toLowerCase()} plus lower body fat will make the biggest difference.` });
   }
 
   // ----- Brows & eyes -----
@@ -218,7 +216,7 @@ export function buildReport(r, pref) {
   else if (g.eyeSpacing < 0.95) brows.push(item("Keep the gap between the brows clean and slightly wider", `Eye spacing ${f(g.eyeSpacing)}.`));
   if (g.openness < 0.26) brows.push(item("Matte lids and a lifted brow open up the eye", `Eye openness ${f(g.openness)} reads narrow or hooded.`));
   if (col.eye) brows.push(item(`Colours that bring out ${col.eye.name} eyes: ${eyeComplement(col.eye.name)}`, `Your iris colour was sampled at ${hex(col.eye.rgb)}.`));
-  if (g.canthal < 0) cand.push({ score: -g.canthal / 3 + 0.4, title: "Lift the outer eye", text: `Canthal tilt ${sgn(g.canthal)}°. A raised brow tail and ${frameRank.find((x) => x.o.up > 0.5)?.o.name.toLowerCase() || "upswept frames"} will lift it.` });
+  if (g.canthal < 0) cand.push({ score: -g.canthal / 3 + 0.4, title: "Lift the outer eye", text: `Canthal tilt ${sgn(g.canthal)}°. Shaping the brow tail slightly higher will lift it.` });
 
   // ----- Makeup (fem) -----
   const makeup = [];
@@ -292,14 +290,15 @@ export function buildReport(r, pref) {
 
   // ----- Always present: the best hair choice -----
   cand.push({ score: 0.45 + Math.abs(N.height) * 0.2 + Math.abs(N.fringe) * 0.2, title: "Your best cut", text: `${hairRank[0].o.name}. ${cap(hairRank[0].reasons[0] || "It fits your proportions")}.` });
-  if (sc.valid) cand.push({ score: 0.3, title: "Frames sized to you", text: `${frameRank[0].o.name}, about ${Math.round(Math.max(122, Math.min(150, sc.faceWidth * 0.98)))} mm wide, in ${frameCol.split(",")[0]}.` });
+  cand.push({ score: 0.2, title: "Sunscreen every morning", text: "SPF 50 daily prevents more visible ageing, dark spots and uneven tone than anything else in your plan." });
+  if (g.canthal >= 0) cand.push({ score: 0.15, title: "Keep your brows defined", text: "Tidy strays below the brow and keep the tail at or above the head. It frames the eyes more than any other quick change." });
   const priorities = cand.sort((a, b) => b.score - a.score).slice(0, 3);
 
   const sections = [
     { title: "Hair", lead: "Ranked from 22 cuts against your measurements", items: hair },
     { title: "Frames", lead: "Ranked from 12 shapes, sized in millimetres", items: frames },
   ];
-  if (masc) sections.push({ title: "Facial hair", lead: "Ranked from 8 styles", items: beard });
+  if (masc) sections.push({ title: "Facial hair", lead: "Optional, only if you can and want to grow one", items: beard });
   if (brows.length) sections.push({ title: "Brows & eyes", lead: "Framing the eye", items: brows });
   if (fem) sections.push({ title: "Makeup", lead: "Placement and shade", items: makeup });
   sections.push({ title: "Lifestyle", lead: "Only what your readings point to", items: life });
