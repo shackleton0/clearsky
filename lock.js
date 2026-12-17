@@ -27,9 +27,9 @@ export function unlockBar(count, what) {
 }
 
 // items: array; free: how many to show; render(item, locked) returns html for one item.
-export function gate(items, free, render, what, total = items.length, bar = true) {
+// Locked items sit under a blur; tapping them opens the plans. No "buy" banner.
+export function gate(items, free, render) {
   if (premium() || items.length <= free) return items.map((i) => render(i, false)).join("");
   const open = items.slice(0, free).map((i) => render(i, false)).join("");
-  const shut = items.slice(free);
-  return open + `<div class="locked-wrap"><div class="locked" aria-hidden="true">${shut.map((i) => render(i, true)).join("")}</div>${bar ? unlockBar(total - free, what) : ""}</div>`;
+  return open + `<a class="locked-wrap" href="pricing.html" target="_blank" rel="noopener" aria-label="Unlock with Premium"><span class="locked" aria-hidden="true">${items.slice(free).map((i) => render(i, true)).join("")}</span><span class="lock-badge">${LOCK_SVG}</span></a>`;
 }

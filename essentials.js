@@ -39,7 +39,12 @@ export function renderEssentials(el, r, rep) {
 
   const pal = rep.colour.palette.slice(0, 3).map((p) => p.name.toLowerCase());
   cards.push(["Your colours", cap(pal.join(", ")),
-    `Your ${col.undertone} undertone and ${col.contrast} contrast suit these near your face.` + (rep.frameTop ? ` Best glasses: ${rep.frameTop.name.toLowerCase()}.` : "")]);
+    `Your ${col.undertone} undertone and ${col.contrast} contrast suit these near your face, in clothes and glasses frames.`]);
+
+  const brow = (rep.sections.find((s) => s.title === "Brows & eyes") || { items: [] }).items[0];
+  if (rep.frameTop) cards.push(["Your glasses", rep.frameTop.name, `Best match for your face width and ${rep.shape.name.toLowerCase()} shape: ${plain(rep.frameTop.why)}.`]);
+  else if (brow) cards.push(["Brows", brow.text, brow.why]);
+  else cards.push(["Consistency", "Same routine, every day", "Results come from doing the basics daily for 12 weeks, not from adding more products."]);
 
 
   el.innerHTML = cards.map(([t, pick, body, caution], i) => `
