@@ -117,19 +117,38 @@
 
     <!-- STUDIO -->
     <section id="studio" class="section">
-      <header class="section-head reveal">
-        <p class="label">02 · Analysis</p>
-        <h2>The studio.</h2>
-      </header>
+      <div class="studio reveal">
+        <div class="studio-copy">
+          <p class="label">02 · Analysis</p>
+          <h2 class="studio-title">Scan your face,<br /><em>in one photo.</em></h2>
+          <p class="lede studio-lede">Face a window, hair off your forehead, no filters. It takes about ten seconds.</p>
 
-      <div class="studio glass reveal">
+          <div class="segmented glass" role="radiogroup" aria-label="Rank styles for">
+            <span class="seg-thumb" aria-hidden="true"></span>
+            <button role="radio" data-style="masc" aria-checked="false">Men's</button>
+            <button role="radio" data-style="neutral" aria-checked="true" class="active">All</button>
+            <button role="radio" data-style="fem" aria-checked="false">Women's</button>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-ink" id="camBtn">Open camera <span aria-hidden="true" style="margin-left:6px">→</span></button>
+            <button class="btn btn-ink" id="captureBtn" hidden>Capture</button>
+            <label class="btn btn-glass" for="fileInput">Upload a photo</label>
+            <input type="file" id="fileInput" accept="image/*" hidden />
+          </div>
+
+          <div class="progress" id="progress"><i></i></div>
+          <p class="status" id="status" role="status">Preparing the analysis model…</p>
+          <p class="privacy">Processed on your device. Nothing is stored or sent.</p>
+        </div>
+
         <div class="stage" id="stage">
           <video id="video" playsinline muted></video>
           <img id="photo" alt="" />
           <div class="stage-empty" id="stageEmpty">
-            <div class="face-guide"></div>
-            <p class="stage-hint">Line your face up with the outline</p>
-            <p class="stage-sub">Open the camera or upload a photo to start</p>
+            <span class="stage-pill"><i></i>Ready · 478 points</span>
+            <div class="face-guide"><i class="tk t"></i><i class="tk r"></i><i class="tk b"></i><i class="tk l"></i></div>
+            <p class="stage-hint">Your face goes here</p>
           </div>
           <div class="cam-guide" aria-hidden="true">
             <div class="cam-oval"><i class="tk t"></i><i class="tk r"></i><i class="tk b"></i><i class="tk l"></i></div>
@@ -143,34 +162,6 @@
           <div class="sweep" aria-hidden="true"></div>
         </div>
 
-        <aside class="studio-panel">
-          <h3>For an accurate reading</h3>
-          <ol class="checklist">
-            <li><span>i.</span> Soft, even light facing you. Window light is ideal.</li>
-            <li><span>ii.</span> Hair off the forehead, glasses removed.</li>
-            <li><span>iii.</span> Neutral expression, chin level, eyes on the lens.</li>
-            <li><span>iv.</span> No filters, no beauty mode, no makeup if possible.</li>
-          </ol>
-
-          <p class="label">Recommendations tailored for</p>
-          <div class="segmented glass" role="radiogroup" aria-label="Style preference">
-            <span class="seg-thumb" aria-hidden="true"></span>
-            <button role="radio" data-style="masc" aria-checked="false">Masculine</button>
-            <button role="radio" data-style="neutral" aria-checked="true" class="active">All</button>
-            <button role="radio" data-style="fem" aria-checked="false">Feminine</button>
-          </div>
-
-          <div class="actions">
-            <button class="btn btn-ink" id="camBtn">Open camera</button>
-            <button class="btn btn-ink" id="captureBtn" hidden>Capture</button>
-            <label class="btn btn-glass" for="fileInput">Upload a portrait</label>
-            <input type="file" id="fileInput" accept="image/*" hidden />
-          </div>
-
-          <div class="progress" id="progress"><i></i></div>
-          <p class="status" id="status" role="status">Preparing the analysis model…</p>
-          <p class="privacy">Processed entirely on this device. Nothing is stored or sent unless you ask for an AI preview.</p>
-        </aside>
       </div>
     </section>
 

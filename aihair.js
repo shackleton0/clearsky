@@ -42,34 +42,18 @@ function chooser(el) {
   }));
 }
 
-// Teaser: two softly blurred versions of their own photo, one per top cut. Tapping opens the plans.
-function tile(canvas, img, tint) {
-  const w = 500, h = 625, x = canvas.getContext("2d");
-  canvas.width = w; canvas.height = h;
-  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
-  const k = Math.max(w / iw, h / ih), dw = iw * k, dh = ih * k;
-  x.filter = `blur(16px) brightness(1.04) saturate(1.1)`;
-  x.drawImage(img, (w - dw) / 2 - 20, (h - dh) / 2 - 20, dw + 40, dh + 40);
-  x.filter = "none";
-  x.globalCompositeOperation = "soft-light"; x.fillStyle = tint; x.fillRect(0, 0, w, h);
-  x.globalCompositeOperation = "source-over";
-}
-
 function locked(el, src, rep) {
   const names = (rep.hairOrder || []).slice(0, 2);
   el.innerHTML = `
     <a class="ai-tease" href="pricing.html" target="_blank" rel="noopener" aria-label="See your top cuts with Premium">
       ${names.map((n, i) => `
         <figure>
-          <canvas></canvas>
+          <div class="ai-blurimg" style="--tint:${i ? "rgba(120,160,210,.28)" : "rgba(255,200,170,.28)"}"><img src="${src}" alt="" /></div>
           <span class="lock-badge">${LOCK}</span>
           <figcaption><b>#${i + 1}</b><span class="ai-blurname">${esc(scramble(n))}</span></figcaption>
         </figure>`).join("")}
     </a>
     <p class="ai-fine">Your two best cuts, made on your own photo.</p>`;
-  const im = new Image();
-  im.onload = () => el.querySelectorAll(".ai-tease canvas").forEach((c, i) => tile(c, im, i ? "rgba(120,160,210,.35)" : "rgba(255,200,170,.35)"));
-  im.src = src;
 }
 
 function unlocked(el, src, best, rep) {

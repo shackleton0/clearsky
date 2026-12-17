@@ -322,7 +322,7 @@ function renderRecommendations(r) {
   $("shapePath").setAttribute("d", rep.shape.path);
   $("summary").textContent = rep.summary;
 
-  $("priorities").innerHTML = gate(rep.priorities, 2, (p, lk) => `<li><div><h4>${lk ? scramble(p.title) : p.title}</h4><p>${lk ? scramble(p.text) : p.text}</p></div></li>`);
+  $("priorities").innerHTML = rep.priorities.map((p) => `<li><div><h4>${p.title}</h4><p>${p.text}</p></div></li>`).join("");
 
   const li = (i, lk) => lk ? `<li><span class="item-text">${scramble(i.text)}</span><span class="why">${scramble(i.why)}</span></li>` : `<li><span class="item-text">${i.text}</span><span class="why">${i.why}</span></li>`;
 

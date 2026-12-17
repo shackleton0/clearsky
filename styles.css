@@ -225,37 +225,31 @@ a { color: inherit; text-decoration: none; }
 @media (max-width: 600px) { .process { grid-template-columns: 1fr; } }
 
 /* ---------- Studio ---------- */
-.studio { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(28px, 4vw, 64px); padding: 22px; --r: 40px; }
-@media (max-width: 900px) { .studio { grid-template-columns: 1fr; } }
+.studio { display: grid; grid-template-columns: 1fr minmax(0, 480px); align-items: center; gap: clamp(36px, 6vw, 96px); }
+@media (max-width: 900px) { .studio { grid-template-columns: 1fr; } .stage { order: -1; max-width: 480px; width: 100%; margin: 0 auto; } }
+.studio-title { font-size: clamp(2.6rem, 5.2vw, 4.6rem); line-height: 1; margin: 18px 0 26px; }
+.studio-lede { margin-bottom: 34px; }
+.studio-copy .segmented { margin-bottom: 18px; }
+.studio-copy .actions { margin-bottom: 26px; }
+.studio-copy .privacy { margin-top: 8px; }
 .stage {
-  position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 28px;
-  background: #f4f7fb;
-  box-shadow: inset 0 0 0 1px rgba(12,26,44,.05);
+  position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 32px;
+  background: linear-gradient(170deg, #dfecf9 0%, #cfe2f4 55%, #bcd5ee 100%);
+  box-shadow: 0 40px 80px -40px rgba(12,26,44,.35), 0 0 0 1px rgba(255,255,255,.6) inset;
 }
 .stage video, .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
 .stage.mirror video, .stage.mirror img { transform: scaleX(-1); }
-.stage-empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0; padding: 24px; text-align: center; }
-/* corner frame marks, like a camera viewfinder */
-.stage-empty::before {
-  content: ""; position: absolute; inset: 22px; pointer-events: none;
-  --c: rgba(79,127,174,.45); --l: 22px;
-  background:
-    linear-gradient(var(--c), var(--c)) top left / var(--l) 1.5px no-repeat,
-    linear-gradient(var(--c), var(--c)) top left / 1.5px var(--l) no-repeat,
-    linear-gradient(var(--c), var(--c)) top right / var(--l) 1.5px no-repeat,
-    linear-gradient(var(--c), var(--c)) top right / 1.5px var(--l) no-repeat,
-    linear-gradient(var(--c), var(--c)) bottom left / var(--l) 1.5px no-repeat,
-    linear-gradient(var(--c), var(--c)) bottom left / 1.5px var(--l) no-repeat,
-    linear-gradient(var(--c), var(--c)) bottom right / var(--l) 1.5px no-repeat,
-    linear-gradient(var(--c), var(--c)) bottom right / 1.5px var(--l) no-repeat;
-}
-.face-guide {
-  width: 190px; height: 250px; border-radius: 50% / 46%;
-  border: 1.5px dashed rgba(79,127,174,.45);
-  margin-bottom: 28px;
-}
-.stage-hint { margin: 0 0 4px; font-size: 1rem; font-weight: 400; color: var(--ink-2); }
-.stage-sub { margin: 0; font-size: .85rem; color: var(--ink-3); }
+.stage-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+.stage-pill { position: absolute; top: 18px; left: 18px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.75); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: .78rem; font-weight: 500; color: var(--ink); }
+.stage-pill i { width: 7px; height: 7px; border-radius: 50%; background: #5b97d8; animation: camPulse 1.8s ease-out infinite; box-shadow: 0 0 0 0 rgba(91,151,216,.6); }
+.face-guide { position: relative; width: 52%; aspect-ratio: 3 / 4; border-radius: 50%; border: 1px solid rgba(255,255,255,.95); box-shadow: 0 0 40px rgba(255,255,255,.5), inset 0 0 40px rgba(255,255,255,.35); margin-bottom: 22px; }
+.face-guide::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; padding: 2px; background: conic-gradient(from var(--sweep), transparent 0deg, transparent 250deg, rgba(91,151,216,.5) 320deg, #5b97d8 355deg, transparent 360deg); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: camSweep 4s linear infinite; }
+.face-guide .tk { position: absolute; background: #fff; border-radius: 1px; }
+.face-guide .t, .face-guide .b { left: 50%; width: 1.5px; height: 14px; margin-left: -.75px; }
+.face-guide .t { top: -7px; } .face-guide .b { bottom: -7px; }
+.face-guide .l, .face-guide .r { top: 50%; height: 1.5px; width: 14px; margin-top: -.75px; }
+.face-guide .l { left: -7px; } .face-guide .r { right: -7px; }
+.stage-hint { margin: 0; font-size: .9rem; font-weight: 400; letter-spacing: .02em; color: rgba(12,26,44,.55); }
 .sweep {
   position: absolute; left: -10%; right: -10%; height: 34%; top: -34%; z-index: 2; display: none;
   background: linear-gradient(180deg, transparent, rgba(207,226,244,.5) 80%, rgba(255,255,255,.95));
@@ -414,8 +408,11 @@ a { color: inherit; text-decoration: none; }
 /* See your best cut: locked teaser */
 .ai-tease { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; text-decoration: none; color: inherit; }
 .ai-tease figure { position: relative; margin: 0; }
-.ai-tease canvas { display: block; width: 100%; aspect-ratio: 4 / 5; border-radius: 20px; background: #e9eef4; transition: transform .4s var(--ease), box-shadow .4s; }
-.ai-tease:hover canvas { transform: translateY(-2px); box-shadow: 0 18px 40px -22px rgba(12,26,44,.45); }
+/* CSS blur on an <img> (canvas filters don't work in Safari) */
+.ai-blurimg { position: relative; overflow: hidden; aspect-ratio: 4 / 5; border-radius: 20px; background: #dfe8f3; transform: translateZ(0); transition: transform .4s var(--ease), box-shadow .4s; }
+.ai-blurimg img { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: cover; filter: blur(18px) saturate(1.1) brightness(1.04); -webkit-filter: blur(18px) saturate(1.1) brightness(1.04); }
+.ai-blurimg::after { content: ""; position: absolute; inset: 0; background: var(--tint); mix-blend-mode: soft-light; }
+.ai-tease:hover .ai-blurimg { transform: translateY(-2px); box-shadow: 0 18px 40px -22px rgba(12,26,44,.45); }
 .ai-tease .lock-badge { top: 14px; right: 14px; }
 .ai-tease figcaption { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: .9rem; }
 .ai-tease figcaption b { font-weight: 500; color: #3f7fc4; }
