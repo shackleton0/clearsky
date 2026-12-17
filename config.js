@@ -8,7 +8,7 @@ export const CONFIG = {
   plans: [
     { id: "plus", name: "Plus", per: "/ month", note: "Track and keep your results",
       prices: { CA: { price: "CA$4.99", url: "" }, US: { price: "US$4.99", url: "" } },
-      features: ["Save every scan and see your history", "Monthly progress check-in, side by side", "Your full colour palette for clothes and glasses", "Download your report as a PDF", "Restock reminders for your products"] },
+      features: ["Your full report: all 22 cuts ranked, every measurement", "Full colour palette, metals and contrast", "Every frame, brow, beard and makeup pick", "Save every scan and see your history", "Download your report as a PDF"] },
     { id: "pro", name: "Pro", per: "/ month", note: "See the changes before you make them", badge: "Most popular",
       prices: { CA: { price: "CA$9.99", url: "" }, US: { price: "US$9.99", url: "" } },
       features: ["Everything in Plus", "20 AI haircut previews a month", "Try any of the 42 cuts ranked for you", "Hair colour previews", "Beard and brow shape previews", "Glasses frames matched to your face"] },

@@ -5,6 +5,7 @@ import { buildReport, measurementTable, skinTable } from "./engine.js";
 import { renderPlan, renderShop } from "./plan.js";
 import { initAiHair } from "./aihair.js";
 import { renderEssentials } from "./essentials.js";
+import { gate, scramble, unlockBar, premium } from "./lock.js";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage"), video = $("video"), photo = $("photo");
@@ -280,15 +281,16 @@ function renderReport(r) {
   ];
   $("keyfigs").innerHTML = figs.map(([k, v, u]) => `<div><dt>${k}</dt><dd>${v}<small>${u}</small></dd></div>`).join("");
 
-  $("measureTable").innerHTML = measurementTable(g, sc).map((m) => {
+  $("measureTable").innerHTML = gate(measurementTable(g, sc), 4, (m, lk) => {
     const pos = (v) => Math.max(0, Math.min(100, ((v - m.min) / (m.max - m.min)) * 100));
+    const T = (t) => (lk ? scramble(t) : t);
     return `<div class="row">
-      <div class="name">${m.label}<small>${m.note}</small></div>
-      <div class="val">${m.fmt}<small>${m.unit}</small></div>
-      <div class="range"><span class="band" style="left:${pos(m.range[0])}%;width:${pos(m.range[1]) - pos(m.range[0])}%"></span><span class="dot" data-left="${pos(m.value)}"></span></div>
-      <div class="status-tag ${m.status}">${m.status}</div>
+      <div class="name">${T(m.label)}<small>${T(m.note)}</small></div>
+      <div class="val">${T(m.fmt)}<small>${m.unit}</small></div>
+      <div class="range"><span class="band" style="left:${lk ? 30 : pos(m.range[0])}%;width:${lk ? 30 : pos(m.range[1]) - pos(m.range[0])}%"></span><span class="dot" data-left="${lk ? 50 : pos(m.value)}"></span></div>
+      <div class="status-tag ${lk ? "" : m.status}">${lk ? "•••" : m.status}</div>
     </div>`;
-  }).join("");
+  }, "measurement");
 
   $("skinGrid").innerHTML = skinTable(r.skin).map((s) => `
     <article>
@@ -310,20 +312,25 @@ function renderRecommendations(r) {
   $("shapePath").setAttribute("d", rep.shape.path);
   $("summary").textContent = rep.summary;
 
-  $("priorities").innerHTML = rep.priorities.map((p) => `<li><div><h4>${p.title}</h4><p>${p.text}</p></div></li>`).join("");
+  $("priorities").innerHTML = gate(rep.priorities, 2, (p, lk) => `<li><div><h4>${lk ? scramble(p.title) : p.title}</h4><p>${lk ? scramble(p.text) : p.text}</p></div></li>`, "priority");
 
-  const li = (i) => `<li><span class="item-text">${i.text}</span><span class="why">${i.why}</span></li>`;
+  const li = (i, lk) => lk ? `<li><span class="item-text">${scramble(i.text)}</span><span class="why">${scramble(i.why)}</span></li>` : `<li><span class="item-text">${i.text}</span><span class="why">${i.why}</span></li>`;
 
   $("swatches").innerHTML = rep.colour.swatches.map((s) => `<div class="swatch"><div class="drop" style="--c:${s.hex}"></div><strong>${s.label}</strong><small>${s.note}</small></div>`).join("");
-  $("palette").innerHTML = rep.colour.palette.map((c) => `<span class="pal"><i style="--c:${c.hex}"></i>${c.name}</span>`).join("");
-  $("colourLines").innerHTML = rep.colour.lines.map(li).join("");
+  $("palette").innerHTML = gate(rep.colour.palette, 3, (c, lk) => `<span class="pal"><i style="--c:${lk ? "#c9d3de" : c.hex}"></i>${lk ? scramble(c.name) : c.name}</span>`, "colour");
+  $("colourLines").innerHTML = gate(rep.colour.lines, 1, li, "colour insight");
 
+  const quiet = ["Facial hair", "Brows & eyes", "Makeup"];
+  const hidden = premium() ? 0 : rep.sections.filter((s) => quiet.includes(s.title)).reduce((t, s) => t + Math.max(0, s.items.length - 1), 0);
   $("recs").innerHTML = rep.sections.filter((s) => s.items.length).map((s) => `
     <div class="rec-group">
       <h4>${s.title}</h4>
       <p class="label">${s.lead}</p>
-      <ul>${s.items.map(li).join("")}</ul>
-    </div>`).join("");
+      <ul>${s.title === "Hair" ? gate(s.items, 1, li, "ranked cut", Math.max(s.items.length, rep.hairOrder.length))
+        : s.title === "Frames" ? gate(s.items, 1, li, "frame pick")
+        : quiet.includes(s.title) ? gate(s.items, 1, li, "pick", s.items.length, false)
+        : s.items.map((i) => li(i)).join("")}</ul>
+    </div>`).join("") + (hidden ? unlockBar(hidden, "personal pick") : "");
 }
 
 function drawPortrait(r) {
