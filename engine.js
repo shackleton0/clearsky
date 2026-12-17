@@ -20,28 +20,28 @@ export const SHAPES = {
 
 // ---------- Libraries (attributes: +1 adds the quality, −1 removes it) ----------
 const HAIR = [
-  { name: "Textured quiff with a low taper", g: "m", height: 1, width: -0.5, fringe: -0.5, soft: 0, asym: 0 },
-  { name: "High pompadour with tight sides", g: "m", height: 1.5, width: -1, fringe: -1, soft: -0.5, asym: 0 },
-  { name: "Mid fade with a textured top", g: "m", height: 0.8, width: -1, fringe: 0, soft: -0.5, asym: 0 },
-  { name: "Forward textured crop (French crop)", g: "m", height: -0.5, width: 0, fringe: 1.2, soft: -0.3, asym: 0 },
-  { name: "Side-swept fringe with scissor-cut sides", g: "m", height: 0, width: 0.5, fringe: 0.8, soft: 0.5, asym: 1 },
-  { name: "Classic side part, scissor-cut", g: "m", height: 0.3, width: 0.3, fringe: -0.3, soft: 0.3, asym: 1 },
-  { name: "Medium-length swept-back flow", g: "m", height: 0.2, width: 0.6, fringe: -1, soft: 0.8, asym: 0 },
-  { name: "Curtain fringe at medium length", g: "m", height: -0.3, width: 0.8, fringe: 0.8, soft: 1, asym: 0 },
-  { name: "Short crew cut", g: "m", height: 0, width: -0.5, fringe: -0.5, soft: -1, asym: 0 },
-  { name: "Buzz cut", g: "m", height: -0.5, width: -0.8, fringe: -1, soft: -1.2, asym: 0, needsJaw: true },
-  { name: "Messy textured mid-length with fullness at the sides", g: "m", height: -0.2, width: 1, fringe: 0.5, soft: 0.8, asym: 0.5 },
-  { name: "Long layers falling past the collarbone", g: "f", height: -0.3, width: -0.6, fringe: -0.3, soft: 0.6, asym: 0 },
-  { name: "Blunt lob at the collarbone", g: "f", height: 0, width: 0.3, fringe: -0.3, soft: -0.4, asym: 0 },
-  { name: "Chin-length bob", g: "f", height: -0.3, width: 1, fringe: 0, soft: -0.2, asym: 0 },
-  { name: "Asymmetric lob with a deep side part", g: "f", height: 0.3, width: -0.3, fringe: 0.3, soft: 0.3, asym: 1.2 },
-  { name: "Full blunt fringe", g: "f", height: -0.8, width: 0.4, fringe: 1.5, soft: -0.3, asym: 0 },
-  { name: "Curtain fringe with face-framing layers", g: "f", height: -0.2, width: 0.3, fringe: 0.8, soft: 1, asym: 0 },
-  { name: "Soft waves starting at the jaw", g: "f", height: 0, width: 0.6, fringe: 0, soft: 1.3, asym: 0 },
-  { name: "Textured shag", g: "f", height: 0.3, width: 0.6, fringe: 0.6, soft: 0.9, asym: 0.4 },
-  { name: "High ponytail or top knot, lifted at the crown", g: "f", height: 1.3, width: -1, fringe: -1, soft: 0, asym: 0 },
-  { name: "Pixie cut with volume on top", g: "f", height: 0.8, width: -0.8, fringe: 0.2, soft: -0.3, asym: 0.5, needsJaw: true },
-  { name: "Sleek middle-part straight", g: "f", height: -0.4, width: -0.8, fringe: -0.5, soft: -0.2, asym: -1 },
+  { name: "Textured quiff with a low taper", g: "m", height: 1, width: -0.5, fringe: -0.5, soft: 0, asym: 0, len: 1, tx: [1, 1, 0.5, 0] },
+  { name: "High pompadour with tight sides", g: "m", height: 1.5, width: -1, fringe: -1, soft: -0.5, asym: 0, len: 2, tx: [1, 0.5, -0.5, -1] },
+  { name: "Mid fade with a textured top", g: "m", height: 0.8, width: -1, fringe: 0, soft: -0.5, asym: 0, len: 1, tx: [0.5, 1, 1, 1] },
+  { name: "Forward textured crop (French crop)", g: "m", height: -0.5, width: 0, fringe: 1.2, soft: -0.3, asym: 0, len: 1, tx: [0.5, 1, 1, 0.5] },
+  { name: "Side-swept fringe with scissor-cut sides", g: "m", height: 0, width: 0.5, fringe: 0.8, soft: 0.5, asym: 1, len: 2, tx: [1, 0.5, -0.5, -1] },
+  { name: "Classic side part, scissor-cut", g: "m", height: 0.3, width: 0.3, fringe: -0.3, soft: 0.3, asym: 1, len: 1, tx: [1, 0.5, -0.5, -1] },
+  { name: "Medium-length swept-back flow", g: "m", height: 0.2, width: 0.6, fringe: -1, soft: 0.8, asym: 0, len: 3, tx: [1, 1, 0, -1] },
+  { name: "Curtain fringe at medium length", g: "m", height: -0.3, width: 0.8, fringe: 0.8, soft: 1, asym: 0, len: 3, tx: [1, 1, 0, -1] },
+  { name: "Short crew cut", g: "m", height: 0, width: -0.5, fringe: -0.5, soft: -1, asym: 0, len: 1, tx: [1, 1, 1, 1] },
+  { name: "Buzz cut", g: "m", height: -0.5, width: -0.8, fringe: -1, soft: -1.2, asym: 0, needsJaw: true, len: 0, tx: [1, 1, 1, 1] },
+  { name: "Messy textured mid-length with fullness at the sides", g: "m", height: -0.2, width: 1, fringe: 0.5, soft: 0.8, asym: 0.5, len: 3, tx: [0, 1, 1, 0.5] },
+  { name: "Long layers falling past the collarbone", g: "f", height: -0.3, width: -0.6, fringe: -0.3, soft: 0.6, asym: 0, len: 5, tx: [1, 1, 1, 0.5] },
+  { name: "Blunt lob at the collarbone", g: "f", height: 0, width: 0.3, fringe: -0.3, soft: -0.4, asym: 0, len: 4, tx: [1, 0.5, 0, -0.5] },
+  { name: "Chin-length bob", g: "f", height: -0.3, width: 1, fringe: 0, soft: -0.2, asym: 0, len: 3, tx: [1, 0.5, 0.5, 0] },
+  { name: "Asymmetric lob with a deep side part", g: "f", height: 0.3, width: -0.3, fringe: 0.3, soft: 0.3, asym: 1.2, len: 4, tx: [1, 1, 0, -0.5] },
+  { name: "Full blunt fringe", g: "f", height: -0.8, width: 0.4, fringe: 1.5, soft: -0.3, asym: 0, len: 3, tx: [1, 0, -1, -1] },
+  { name: "Curtain fringe with face-framing layers", g: "f", height: -0.2, width: 0.3, fringe: 0.8, soft: 1, asym: 0, len: 4, tx: [1, 1, 0.5, 0] },
+  { name: "Soft waves starting at the jaw", g: "f", height: 0, width: 0.6, fringe: 0, soft: 1.3, asym: 0, len: 4, tx: [0.5, 1, 0.5, 0] },
+  { name: "Textured shag", g: "f", height: 0.3, width: 0.6, fringe: 0.6, soft: 0.9, asym: 0.4, len: 3, tx: [0, 1, 1, 0.5] },
+  { name: "High ponytail or top knot, lifted at the crown", g: "f", height: 1.3, width: -1, fringe: -1, soft: 0, asym: 0, len: 4, tx: [1, 1, 1, 1] },
+  { name: "Pixie cut with volume on top", g: "f", height: 0.8, width: -0.8, fringe: 0.2, soft: -0.3, asym: 0.5, needsJaw: true, len: 1, tx: [1, 1, 0.5, 0.5] },
+  { name: "Sleek middle-part straight", g: "f", height: -0.4, width: -0.8, fringe: -0.5, soft: -0.2, asym: -1, len: 5, tx: [1, 0, -1, -1] },
 ];
 
 const FRAMES = [
@@ -176,8 +176,30 @@ export function buildReport(r, pref) {
 
   // ----- Hair: ranked -----
   const pool = HAIR.filter((h) => (pref === "masc" ? h.g === "m" : pref === "fem" ? h.g === "f" : true));
-  const hairRank = rank(pool, { height: "height", width: "width", fringe: "fringe", soft: "soft", asym: "asym" }, N, why, (h) => (h.needsJaw && g.jawAngle > 138 ? -1 : 0));
-  const hairWhy = (h) => cap(h.reasons.join("; ") || `fits your ${shape.name.toLowerCase()} proportions`) + ".";
+  // In-depth scan: hair texture, current length and temples feed the ranking.
+  const hr = r.hair && !r.hair.none ? r.hair : null;
+  const hairFit = (h) => {
+    if (!hr) return 0;
+    let v = 0;
+    if (h.tx && hr.textureIdx >= 0) v += h.tx[hr.textureIdx] * 0.7;
+    const grow = (h.len ?? 2) - hr.len;
+    if (grow > 1 && !hr.tied) v -= 0.25 * (grow - 1);
+    if (hr.receding) v += (h.fringe || 0) > 0.4 ? 0.4 : (h.fringe || 0) < -0.6 ? -0.4 : 0;
+    return v;
+  };
+  const hairRank = rank(pool, { height: "height", width: "width", fringe: "fringe", soft: "soft", asym: "asym" }, N, why, (h) => (h.needsJaw && g.jawAngle > 138 ? -1 : 0) + hairFit(h));
+  const MONTHS = ["", "", "about 3 months", "about 6 months", "about 9 months", "a year or more"];
+  const hairNote = (o) => {
+    if (!hr) return [];
+    const n = [];
+    if (o.tx && o.tx[hr.textureIdx] >= 1) n.push(`works with ${hr.texture.toLowerCase()} hair`);
+    else if (o.tx && o.tx[hr.textureIdx] < 0) n.push(`harder to keep with ${hr.texture.toLowerCase()} hair`);
+    const grow = (o.len ?? 2) - hr.len;
+    if (grow > 1 && !hr.tied) n.push(`needs ${MONTHS[Math.min(5, grow)] || "some months"} of growth from your current length`);
+    if (hr.receding && (o.fringe || 0) > 0.4) n.push("a fringe softens the temples");
+    return n;
+  };
+  const hairWhy = (h) => cap([...h.reasons, ...hairNote(h.o)].join("; ") || `fits your ${shape.name.toLowerCase()} proportions`) + ".";
   const hair = pref === "neutral"
     ? [...hairRank.filter((h) => h.o.g === "m").slice(0, 2).map((h) => item(`Shorter: ${h.o.name}`, hairWhy(h))), ...hairRank.filter((h) => h.o.g === "f").slice(0, 2).map((h) => item(`Longer: ${h.o.name}`, hairWhy(h)))]
     : hairRank.slice(0, 3).map((h) => item(h.o.name, hairWhy(h)));

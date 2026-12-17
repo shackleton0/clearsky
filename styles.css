@@ -850,3 +850,23 @@ body.ringlight .cam-hint { background: rgba(10,20,34,.55); }
 .glasses-ask svg { width: 14px; height: 14px; fill: none; stroke: #3f7fc4; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
 .glasses-ask:hover svg { transform: translateX(3px); }
 @media (max-width: 600px) { .glasses-ask { flex-wrap: wrap; } .glasses-ask small { flex-basis: 100%; order: 3; } }
+
+/* Scan mode */
+.scanmode { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; max-width: 460px; }
+.scanmode button { display: grid; gap: 3px; text-align: left; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(12,26,44,.08); background: rgba(255,255,255,.6); cursor: pointer; font: inherit; color: var(--ink); transition: border-color .2s, background .2s, box-shadow .2s; }
+.scanmode button b { font-size: .92rem; font-weight: 500; }
+.scanmode button small { font-size: .76rem; color: var(--ink-3); }
+.scanmode button.on { background: #fff; border-color: #5b97d8; box-shadow: 0 0 0 1px #5b97d8, 0 10px 24px -16px rgba(63,127,196,.6); }
+.stage-ov .ov-hair { opacity: 0; transition: opacity .8s ease .2s; }
+.stage-ov.on .ov-hair { opacity: .7; }
+
+/* Your hair block */
+.hr-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
+.hr-tile { padding: 20px; border-radius: 20px; background: #f4f7fb; }
+.hr-val { margin: 0 0 10px; font-size: 1.45rem; font-weight: 300; letter-spacing: -.02em; color: var(--ink); }
+.hr-tile .mkey-note { color: var(--ink-3); font-weight: 400; line-height: 1.45; }
+.hr-fix .label { margin: 14px 0 8px; }
+.hr-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.hr-chip { padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(12,26,44,.1); background: #fff; font: 400 .84rem var(--sans); color: var(--ink-2); cursor: pointer; transition: all .2s; }
+.hr-chip.on { border-color: #5b97d8; background: #eef4fb; color: var(--ink); box-shadow: 0 0 0 1px #5b97d8; }
+@media (max-width: 760px) { .hr-grid { grid-template-columns: 1fr 1fr; gap: 10px; } .hr-tile { padding: 16px; } .scanmode { max-width: none; } }

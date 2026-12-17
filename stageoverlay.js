@@ -74,3 +74,16 @@ export function addChips(stage, r) {
     stage.appendChild(d);
   });
 }
+
+// Soft tint over the hair the segmenter found, under the mesh.
+export function addHairTint(stage, url) {
+  const svg = stage.querySelector(".stage-ov");
+  if (!svg) return;
+  const [, , W, H] = svg.getAttribute("viewBox").split(" ").map(Number);
+  const im = document.createElementNS(NS, "image");
+  im.setAttribute("href", url); im.setAttribute("x", 0); im.setAttribute("y", 0);
+  im.setAttribute("width", W); im.setAttribute("height", H);
+  im.setAttribute("preserveAspectRatio", "none");
+  im.setAttribute("class", "ov-hair");
+  svg.insertBefore(im, svg.firstChild);
+}

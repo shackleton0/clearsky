@@ -1,13 +1,14 @@
 // Clearsky — controller. Model runs in-browser via WebAssembly; nothing is uploaded.
-import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+import { FaceLandmarker, FilesetResolver, ImageSegmenter } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 import { analyzeFace } from "./analysis.js";
 import { buildReport, measurementTable, skinTable } from "./engine.js";
 import { renderPlan, renderShop } from "./plan.js";
 import { initAiHair } from "./aihair.js";
 import { renderEssentials } from "./essentials.js";
 import { gate, scramble, premium } from "./lock.js";
-import { drawOverlay, addChips, clearOverlay } from "./stageoverlay.js";
+import { drawOverlay, addChips, clearOverlay, addHairTint } from "./stageoverlay.js";
 import { SPARSE, CONT } from "./meshdata.js";
+import { analyzeHair, maskImage, SEG_MODEL, LENGTHS, TEXTURES } from "./hair.js";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage"), video = $("video"), photo = $("photo");
@@ -15,6 +16,7 @@ const statusEl = $("status"), progressBar = $("progress").firstElementChild;
 const camBtn = $("camBtn"), captureBtn = $("captureBtn"), fileInput = $("fileInput");
 
 let landmarker = null, stream = null, stylePref = "neutral", last = null;
+let fileset = null, segmenter = null, segLoading = null, scanMode = "light";
 
 const setStatus = (msg, err = false) => { statusEl.textContent = msg; statusEl.classList.toggle("error", err); };
 const setProgress = (p) => (progressBar.style.width = `${p}%`);
@@ -24,7 +26,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 (async function loadModel() {
   setProgress(15);
   try {
-    const fileset = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+    fileset = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
     landmarker = await FaceLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task" },
       runningMode: "IMAGE",
@@ -38,6 +40,36 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     setStatus("The analysis model could not load. Please check your connection and refresh.", true);
   }
 })();
+
+// ---------- Scan mode: light (face) or in-depth (face + hair) ----------
+function loadSegmenter() {
+  if (segmenter) return Promise.resolve(segmenter);
+  if (!segLoading) segLoading = (async () => {
+    while (!fileset) await wait(150);
+    segmenter = await ImageSegmenter.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: SEG_MODEL },
+      runningMode: "IMAGE", outputCategoryMask: true, outputConfidenceMasks: false,
+    });
+    return segmenter;
+  })().catch((e) => { console.error(e); segLoading = null; return null; });
+  return segLoading;
+}
+document.querySelectorAll(".scanmode button").forEach((b) => b.addEventListener("click", () => {
+  scanMode = b.dataset.mode;
+  document.querySelectorAll(".scanmode button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); });
+  if (scanMode === "deep") loadSegmenter(); // start downloading the hair model early
+}));
+
+async function segmentHair(img) {
+  const seg = await loadSegmenter();
+  if (!seg) return null;
+  let out = null;
+  seg.segment(img, (res) => {
+    const m = res.categoryMask;
+    if (m) { out = { data: new Uint8Array(m.getAsUint8Array()), width: m.width, height: m.height }; m.close?.(); }
+  });
+  return out;
+}
 
 // ---------- Camera ----------
 camBtn.addEventListener("click", async () => {
@@ -221,7 +253,8 @@ function pickFace(faces, oval) {
 async function run(img, oval = null, preset = null) {
   if (!landmarker) return setStatus("The model is still loading. One moment.", true);
   stage.classList.add("scanning");
-  const steps = ["Resolving 478 landmarks…", "Levelling and normalising the portrait…", "Reading skin in CIELAB space…", "Sampling hair, iris and lip colour…", "Calibrating scale to the iris…", "Ranking 42 styles against your face…"];
+  const deep = scanMode === "deep";
+  const steps = ["Resolving 478 landmarks…", "Levelling and normalising the portrait…", ...(deep ? ["Mapping your hair, pixel by pixel…", "Reading hair length, texture and hairline…"] : []), "Reading skin in CIELAB space…", "Sampling hair, iris and lip colour…", "Calibrating scale to the iris…", "Ranking 42 styles against your face…"];
 
   setStatus(steps[0]); setProgress(12);
   await wait(500);
@@ -244,10 +277,22 @@ async function run(img, oval = null, preset = null) {
   }
 
   try { drawOverlay(stage, img, lm); } catch (e) { console.error(e); }
-  for (let i = 1; i < steps.length; i++) { setStatus(steps[i]); setProgress(12 + i * 16); await wait(420); }
+  let hair = null, hairMask = null;
+  if (deep) {
+    setStatus("Loading the hair model…");
+    try { hairMask = await segmentHair(img); if (hairMask) hair = analyzeHair(img, lm, hairMask); } catch (e) { console.error(e); }
+    if (hairMask) { try { addHairTint(stage, maskImage(hairMask)); } catch (e) { console.error(e); } }
+  }
+  for (let i = 1; i < steps.length; i++) { setStatus(steps[i]); setProgress(12 + i * (84 / steps.length)); await wait(420); }
 
   let r;
-  try { r = analyzeFace(img, lm, { frames: preset?.frames || 1 }); r.source = { img, lm }; } catch (e) {
+  try {
+    r = analyzeFace(img, lm, { frames: preset?.frames || 1 }); r.source = { img, lm };
+    if (hair && !hair.none) {
+      r.hair = hair;
+      if (hair.thirds) { r.geo.thirds = hair.thirds; r.geo.hairlineMeasured = true; }
+    } else if (deep) r.hair = hair || { none: true, failed: !hairMask };
+  } catch (e) {
     console.error(e);
     stage.classList.remove("scanning"); setProgress(0);
     return setStatus("The portrait could not be analysed. Please try another image.", true);
@@ -314,12 +359,45 @@ function renderReport(r) {
       <small>${s.note} · ${s.value} ${s.unit}</small>
     </article>`).join("");
 
+  renderHair(r);
   renderRecommendations(r);
   requestAnimationFrame(() => setTimeout(() => document.querySelectorAll(".range .dot").forEach((d) => (d.style.left = d.dataset.left + "%")), 400));
 }
 
+function renderHair(r) {
+  const el = $("hairBlock");
+  const h = r.hair;
+  el.hidden = !h;
+  if (!h) return;
+  const body = $("hairRead");
+  if (h.none) {
+    body.innerHTML = `<p class="muted">${h.failed ? "The hair model couldn't load, so this report uses the light scan." : "We couldn't find enough hair in this photo to read it. Haircuts are ranked on your face alone."}</p>`;
+    return;
+  }
+  const chip = (list, cur, kind) => list.map((t, i) => `<button type="button" class="hr-chip${i === cur ? " on" : ""}" data-${kind}="${i}">${t}</button>`).join("");
+  body.innerHTML = `
+    <div class="hr-grid">
+      <div class="hr-tile"><p class="mkey-label">Length</p><p class="hr-val">${h.length}</p><p class="mkey-note">${h.tied ? "Looks tied back. Set your real length below." : "Measured from where it falls at the sides"}</p></div>
+      <div class="hr-tile"><p class="mkey-label">Texture</p><p class="hr-val">${h.texture}</p><p class="mkey-note">From strand direction. Correct it below if it's off.</p></div>
+      <div class="hr-tile"><p class="mkey-label">Forehead</p><p class="hr-val">${h.foreheadPct ? h.foreheadPct.toFixed(0) + "%" : "—"}</p><p class="mkey-note">${h.foreheadPct ? "of face height, from your real hairline" : "Hairline hidden"}</p></div>
+      <div class="hr-tile"><p class="mkey-label">Temples</p><p class="hr-val">${h.receding ? "Receding" : "Full"}</p><p class="mkey-note">${h.receding ? "Cuts with some fringe are ranked higher" : "Hair coverage at the corners is even"}</p></div>
+    </div>
+    <div class="hr-fix">
+      <p class="label">Your real length</p><div class="hr-chips">${chip(LENGTHS, h.len, "len")}</div>
+      <p class="label">Your texture</p><div class="hr-chips">${chip(TEXTURES, h.textureIdx, "tex")}</div>
+    </div>`;
+  body.querySelectorAll("[data-len]").forEach((b) => b.addEventListener("click", () => { h.len = +b.dataset.len; h.length = LENGTHS[h.len]; h.tied = false; renderHair(r); renderRecommendations(r); }));
+  body.querySelectorAll("[data-tex]").forEach((b) => b.addEventListener("click", () => { h.textureIdx = +b.dataset.tex; h.texture = TEXTURES[h.textureIdx]; renderHair(r); renderRecommendations(r); }));
+}
+
+function renumber() {
+  const R = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+  [...document.querySelectorAll("#report .block")].filter((b) => !b.hidden).forEach((b, i) => { const n = b.querySelector(".numeral-sm"); if (n) n.textContent = R[i]; });
+}
+
 function renderRecommendations(r) {
   const rep = buildReport(r, stylePref);
+  renumber();
   try { renderPlan($("plan"), rep.regimen); renderShop($("shop"), rep.regimen); } catch (e) { console.error(e); }
   try { renderEssentials(document.querySelector(".principles"), r, rep); } catch (e) { console.error(e); }
   try { if (r.source) initAiHair($("aiHair"), r.source.img, rep, r.source.lm, r, stylePref); } catch (e) { console.error(e); }

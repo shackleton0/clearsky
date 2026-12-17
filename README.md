@@ -45,3 +45,7 @@ Off until configured. GitHub Pages can't hold a secret, so this needs Netlify:
 3. In `config.js`, set `hairAiEndpoint: "/.netlify/functions/hairstyle"` and push.
 
 Never put the API key in `config.js` or any file in this repo.
+
+## Light vs in-depth scan
+
+Light scan uses Face Landmarker only. In-depth scan also runs MediaPipe's multiclass selfie segmenter (`hair.js`, loaded on demand) to read hair length, texture, the real hairline and temple coverage. These feed the haircut ranking (`len` and `tx` on each cut in `engine.js`), and people can correct length and texture in the "Your hair" block.

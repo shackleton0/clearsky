@@ -147,6 +147,11 @@
             <li><span>3</span>No filters or glasses</li>
           </ol>
 
+          <div class="scanmode" role="radiogroup" aria-label="Scan type">
+            <button type="button" role="radio" aria-checked="true" class="on" data-mode="light"><b>Light scan</b><small>Face only · fastest</small></button>
+            <button type="button" role="radio" aria-checked="false" data-mode="deep"><b>In-depth scan</b><small>Face + hair · sharper haircut picks</small></button>
+          </div>
+
           <div class="segmented glass" role="radiogroup" aria-label="Rank styles for">
             <span class="seg-thumb" aria-hidden="true"></span>
             <button role="radio" data-style="masc" aria-checked="false">Men's</button>
@@ -211,6 +216,11 @@
       <div class="block glass">
         <header class="block-head"><p class="numeral-sm">III</p><h3>Products</h3><p class="muted">One product for each step of your plan, all sold in Canada.</p></header>
         <div class="shop" id="shop"></div>
+      </div>
+
+      <div class="block glass hair-block" id="hairBlock" hidden>
+        <header class="block-head"><p class="numeral-sm"></p><h3>Your hair</h3><p class="muted">Read from your photo by the in-depth scan. Tap to correct anything that's off.</p></header>
+        <div class="hairread" id="hairRead"></div>
       </div>
 
       <div class="block glass ai-block">
