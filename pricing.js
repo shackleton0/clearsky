@@ -1,7 +1,6 @@
 import { CONFIG } from "./config.js";
 import { localPlan, region } from "./region.js";
 import { accountsOn, initAuth, mountNavAccount, onAuth, currentUser, hasAccess, currentPlan, signIn, signInEmail, redeem } from "./auth.js";
-import { CONFIG } from "./config.js";
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
