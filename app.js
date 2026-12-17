@@ -6,6 +6,7 @@ import { renderPlan, renderShop } from "./plan.js";
 import { initAiHair } from "./aihair.js";
 import { renderEssentials } from "./essentials.js";
 import { gate, scramble } from "./lock.js";
+import { drawOverlay, addChips, clearOverlay } from "./stageoverlay.js";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage"), video = $("video"), photo = $("photo");
@@ -161,6 +162,7 @@ fileInput.addEventListener("change", (e) => {
 });
 
 function show(kind) {
+  clearOverlay(stage);
   $("stageEmpty").style.display = "none";
   video.style.display = kind === "video" ? "block" : "none";
   photo.style.display = kind === "photo" ? "block" : "none";
@@ -240,6 +242,7 @@ async function run(img, oval = null, preset = null) {
     return setStatus("No face was found. Try a brighter, front-facing portrait with your full face visible.", true);
   }
 
+  try { drawOverlay(stage, img, lm); } catch (e) { console.error(e); }
   for (let i = 1; i < steps.length; i++) { setStatus(steps[i]); setProgress(12 + i * 16); await wait(420); }
 
   let r;
@@ -250,6 +253,7 @@ async function run(img, oval = null, preset = null) {
   }
   last = r;
   stage.classList.remove("scanning");
+  try { addChips(stage, r); } catch (e) { console.error(e); }
   setProgress(100);
   renderReport(r);
   setStatus(multiNote ? `Your report is ready. ${multiNote}` : "Your report is ready.");

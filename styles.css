@@ -814,3 +814,32 @@ body.ringlight .cam-hint { background: rgba(10,20,34,.55); }
 .skin-check-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .skin-check b { display: block; font-size: .92rem; font-weight: 500; }
 .skin-check small { font-size: .82rem; line-height: 1.45; color: var(--ink-2); }
+
+/* Scan overlay on the captured photo */
+.stage-ov { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; fill: none; stroke-linecap: round; }
+.stage.mirror .stage-ov { transform: scaleX(-1); }
+.stage-ov .ov-mesh path { stroke: rgba(255,255,255,.42); stroke-width: calc(var(--u) * .7px); }
+.stage-ov .ov-cont path { stroke: rgba(255,255,255,.9); stroke-width: calc(var(--u) * 1.3px); }
+.stage-ov .ov-third { stroke: rgba(143,192,238,.85); stroke-width: calc(var(--u) * 1px); stroke-dasharray: calc(var(--u) * 6px) calc(var(--u) * 6px); }
+.stage-ov .ov-mid { stroke: rgba(255,255,255,.6); stroke-width: calc(var(--u) * 1px); stroke-dasharray: calc(var(--u) * 3px) calc(var(--u) * 7px); }
+.stage-ov .ov-tilt { stroke: #8fc0ee; stroke-width: calc(var(--u) * 1.6px); }
+.stage-ov .ov-width { stroke: #fff; stroke-width: calc(var(--u) * 1.6px); }
+.stage-ov .ov-iris { stroke: #8fc0ee; stroke-width: calc(var(--u) * 1.4px); }
+.stage-ov .ov-keys circle { fill: #fff; stroke: #5b97d8; stroke-width: calc(var(--u) * 1.2px); }
+.stage-ov g { opacity: 0; transition: opacity .6s ease; }
+.stage-ov.on .ov-mesh { opacity: 1; clip-path: inset(0 0 100% 0); animation: ovReveal 1.6s cubic-bezier(.3,.7,.2,1) forwards; }
+.stage-ov.on .ov-cont { opacity: 1; transition-delay: .5s; }
+.stage-ov.on .ov-keys { opacity: 1; transition-delay: .9s; }
+.stage-ov.on .ov-guides { opacity: 1; transition-delay: 1.3s; }
+@keyframes ovReveal { to { clip-path: inset(0 0 0 0); } }
+
+.stage-chip { position: absolute; z-index: 3; display: grid; gap: 2px; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.82); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); border: 1px solid rgba(255,255,255,.7); box-shadow: 0 12px 28px -14px rgba(12,26,44,.45); opacity: 0; transform: translateY(8px); animation: chipIn .6s cubic-bezier(.2,.7,.2,1) forwards; }
+.stage-chip small { font-size: .62rem; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--steel); }
+.stage-chip b { font-size: 1.15rem; font-weight: 400; color: var(--ink); font-variant-numeric: tabular-nums; }
+.stage-chip.c1 { top: 18px; left: 18px; }
+.stage-chip.c2 { top: 18px; right: 18px; }
+.stage-chip.c3 { bottom: 18px; left: 18px; }
+.stage-chip.c4 { bottom: 18px; right: 18px; }
+@keyframes chipIn { to { opacity: 1; transform: none; } }
+@media (max-width: 600px) { .stage-chip { padding: 8px 11px; } .stage-chip b { font-size: 1rem; } }
+@media (prefers-reduced-motion: reduce) { .stage-ov.on .ov-mesh { clip-path: none; } }
