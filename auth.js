@@ -39,14 +39,14 @@ export function initAuth() {
   return ready;
 }
 
-export async function signIn(next = location.href) {
+export async function signIn(next = location.href.split("#")[0]) {
   await initAuth();
   if (!sb) throw new Error("Accounts aren't available right now.");
   await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: next } });
 }
 
 // Email sign-in: Supabase emails a one-time link; clicking it signs the person in.
-export async function signInEmail(email, next = location.href.split("#")[0] + "#account") {
+export async function signInEmail(email, next = location.href.split("#")[0]) {
   await initAuth();
   if (!sb) throw new Error("Accounts aren't available right now.");
   const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: next } });

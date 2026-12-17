@@ -51,7 +51,7 @@ function drawPanel() {
       catch (x) { m.textContent = x.message; }
       b.disabled = false;
     };
-    panel.querySelector("#gSign")?.addEventListener("click", () => signIn(location.href.split("#")[0] + "#account").catch((x) => alert(x.message)));
+    panel.querySelector("#gSign")?.addEventListener("click", () => signIn(location.href.split("#")[0]).catch((x) => alert(x.message)));
     return;
   }
   if (hasAccess()) {
