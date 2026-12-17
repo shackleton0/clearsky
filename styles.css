@@ -922,3 +922,8 @@ body.ringlight .cam-hint { background: rgba(10,20,34,.55); }
   .ci-week { grid-template-columns: 1fr; }
 }
 @media print { .ci-next .btn, .ci-reset, .ci-plus { display: none; } }
+
+.ci-fixes { list-style: none; padding: 0; margin: 4px 0 18px; display: grid; gap: 8px; }
+.ci-fixes li { display: grid; gap: 2px; padding: 14px 18px; border-radius: 18px; background: #f4f7fb; }
+.ci-fixes b { font-weight: 500; }
+.ci-fixes span { font-size: .88rem; color: var(--ink-2); }

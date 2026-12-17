@@ -147,6 +147,7 @@ export function analyzeFace(image, landmarks, opts = {}) {
   const sharp = sharpness(pix, A);
   skin.sharpness = sharp;
   skin.reliableTexture = rawFaceW >= 260 && sharp >= SHARP_MIN;
+  skin.faceW = rawFaceW; skin.sharpMin = SHARP_MIN;
   const scale = scaleReading(G);
   const colour = colourReading(A, pix, skin);
 

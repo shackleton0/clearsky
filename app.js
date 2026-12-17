@@ -5,7 +5,7 @@ import { buildReport, measurementTable, skinTable } from "./engine.js";
 import { renderPlan, renderShop } from "./plan.js";
 import { initAiHair } from "./aihair.js";
 import { renderEssentials } from "./essentials.js";
-import { renderCheckin } from "./checkin.js";
+import { renderCheckin, skinQuality } from "./checkin.js";
 import { gate, scramble, premium } from "./lock.js";
 import { drawOverlay, addChips, clearOverlay, addHairTint } from "./stageoverlay.js";
 import { SPARSE, CONT } from "./meshdata.js";
@@ -298,6 +298,7 @@ async function run(img, oval = null, preset = null) {
     stage.classList.remove("scanning"); setProgress(0);
     return setStatus("The portrait could not be analysed. Please try another image.", true);
   }
+  r.skinUnread = !skinQuality(r).ok; // skin-based advice is held back unless the photo is good enough
   last = r;
   stage.classList.remove("scanning");
   try { addChips(stage, r); } catch (e) { console.error(e); }
@@ -353,7 +354,7 @@ function renderReport(r) {
     </div>`;
   });
 
-  $("skinGrid").innerHTML = skinTable(r.skin).map((s) => `
+  $("skinGrid").innerHTML = r.skinUnread ? `<p class="muted">Not read from this photo. Skin readings need a close, sharp, evenly lit photo; see Check-in above for what to change.</p>` : skinTable(r.skin).map((s) => `
     <article>
       <div class="top"><h4>${s.label}</h4><span class="word">${s.words[s.level]}</span></div>
       <div class="meter">${[0, 1, 2].map((i) => `<i class="${i <= s.level ? "on" : ""}"></i>`).join("")}</div>

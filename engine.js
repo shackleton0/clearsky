@@ -164,8 +164,12 @@ function rank(library, weights, N, why, extra = () => 0) {
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // ---------- Report ----------
+// Used when the photo isn't good enough to read skin: a basic, safe routine with no claims about this skin.
+const NEUTRAL_SKIN = { redness: 14, rednessRel: 1, texture: 2, reliableTexture: false, shine: 4, underEye: 3 };
+
 export function buildReport(r, pref) {
-  const { skin: s, scale: sc, colour: col } = r;
+  const { scale: sc, colour: col } = r;
+  const s = r.skinUnread ? { ...r.skin, ...NEUTRAL_SKIN } : r.skin;
   // An unreliable jaw reading is treated as neutral so it never drives advice.
   const g = r.geo.jawUncertain ? { ...r.geo, jawAngle: 130 } : r.geo;
   const shape = SHAPES[g.shape];

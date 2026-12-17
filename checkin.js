@@ -31,6 +31,21 @@ export const TIERS = [
 ];
 const tierOf = (s) => TIERS.find((t) => s >= t.min);
 
+// ---------- Photo quality gate ----------
+// The score is only given when the photo is close, sharp, evenly and brightly lit and taken
+// head-on. Otherwise lighting and blur move the numbers more than skin does, so no score is shown.
+export function skinQuality(r) {
+  const s = r.skin, p = r.pose || {}, why = [];
+  if (!(s.faceW >= 300)) why.push(["Move closer", "Your face needs to fill most of the oval so pores and texture are visible."]);
+  else if (s.sharpness < s.sharpMin * 1.5) why.push(["Hold still and wipe the lens", "The photo is too soft to read skin texture."]);
+  if (s.brightness < 45) why.push(["Find more light", "Face a window in daylight. Dim light adds noise that looks like texture and redness."]);
+  else if (s.brightness > 88) why.push(["Less direct light", "The skin is washed out, which hides redness. Step back from the lamp or out of direct sun."]);
+  if (s.lightBalance > 7) why.push(["Light both sides evenly", "One cheek is much brighter than the other. Face the light straight on."]);
+  if (Math.abs(p.yaw || 0) > 12 || Math.abs(p.pitch || 0) > 12) why.push(["Look straight at the camera", "Keep your chin level and your face square to the lens."]);
+  if (p.tooClose) why.push(["Back off slightly", "The camera is so close it distorts the face."]);
+  return { ok: why.length === 0, why };
+}
+
 // ---------- Score ----------
 export function skinScore(skin) {
   const subs = {
@@ -103,12 +118,14 @@ function streakOf(entries) {
 
 // ---------- Render ----------
 export function renderCheckin(el, r) {
+  const q = skinQuality(r);
+  if (!q.ok) return renderRetake(el, q.why, load().entries);
   const now = Date.now();
   const { score, subs } = skinScore(r.skin);
   const data = load();
   const prior = data.entries.filter((e) => e.d !== dayKey(now)); // a rescan on the same day replaces that day
   const prev = prior[prior.length - 1] || null;
-  const usable = r.confidence >= MIN_CONFIDENCE;
+  const usable = r.confidence >= MIN_CONFIDENCE; // the gate above already covers most of this
 
   let logged = false;
   if (usable) {
@@ -197,6 +214,18 @@ export function renderCheckin(el, r) {
     el.querySelector(".ci-foot").textContent = "Check-ins cleared. Your next scan starts a new baseline.";
   });
   animate(el);
+}
+
+function renderRetake(el, why, entries) {
+  const last = entries[entries.length - 1];
+  el.innerHTML = `
+    <div class="ci-retake">
+      <p class="ci-tier">No score from this photo</p>
+      <p class="ci-delta flat">To give you a score you can trust, Clearsky needs a close, sharp photo in good, even light. This one would give numbers that are off, so nothing was scored or saved.</p>
+      <ol class="ci-fixes">${why.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}</ol>
+      <a class="btn btn-ink btn-sm" href="#studio">Retake the scan</a>
+      ${last ? `<p class="ci-note">Your last score was ${last.score} on ${fmtDate(last.t)}. It's kept until you take a usable check-in.</p>` : ""}
+    </div>`;
 }
 
 function weakest(subs) {
