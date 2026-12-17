@@ -1,7 +1,7 @@
 // Draws the scan overlay on the captured photo: face mesh, contours, iris rings,
 // measurement guides, then live reading chips once the analysis is done.
 // The SVG uses the image's own pixel space with "slice", which matches object-fit: cover.
-import { TESS, CONT } from "./meshdata.js";
+import { SPARSE, CONT } from "./meshdata.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const f1 = (n) => n.toFixed(1);
@@ -42,7 +42,7 @@ export function drawOverlay(stage, img, lm) {
   svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
   svg.style.setProperty("--u", u);
   svg.innerHTML = `
-    <g class="ov-mesh"><path d="${path(TESS)}"/></g>
+    <g class="ov-mesh"><path d="${path(SPARSE)}"/></g>
     <g class="ov-cont"><path d="${path(CONT)}"/></g>
     <g class="ov-guides">
       ${thirds}

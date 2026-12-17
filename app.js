@@ -7,6 +7,7 @@ import { initAiHair } from "./aihair.js";
 import { renderEssentials } from "./essentials.js";
 import { gate, scramble, premium } from "./lock.js";
 import { drawOverlay, addChips, clearOverlay } from "./stageoverlay.js";
+import { SPARSE, CONT } from "./meshdata.js";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage"), video = $("video"), photo = $("photo");
@@ -374,6 +375,13 @@ function drawPortrait(r) {
   
 
   const P = (i) => ({ x: A[i].x - left, y: A[i].y - top });
+  // Light wireframe and feature contours
+  const edges = (pairs, style, wdt) => {
+    ctx.strokeStyle = style; ctx.lineWidth = wdt; ctx.beginPath();
+    for (let k = 0; k < pairs.length; k += 2) { const a = P(pairs[k]), b = P(pairs[k + 1]); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+    ctx.stroke();
+  };
+  if (A.length >= 468) { edges(SPARSE, "rgba(255,255,255,0.45)", 0.6); edges(CONT, "rgba(255,255,255,0.7)", 0.8); }
   ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 0.7;
   ctx.setLineDash([2, 4]);
   const line = (a, b) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); };
