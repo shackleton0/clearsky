@@ -952,3 +952,10 @@ body.ringlight .cam-hint { background: rgba(10,20,34,.55); }
 .code-form input:focus { outline: 2px solid rgba(79,127,174,.45); outline-offset: 2px; }
 .code-msg { flex-basis: 100%; color: #b3563f; font-size: .85rem; min-height: 1em; }
 @media print { .acct { display: none; } }
+
+/* ---------- Legal pages ---------- */
+.legal { max-width: 720px; margin: 0 auto; padding-top: 140px; }
+.legal h2 { margin-bottom: 8px; }
+.legal h3 { font-size: 1.3rem; font-weight: 400; margin: 2rem 0 .5rem; }
+.legal p { color: var(--ink-2); line-height: 1.65; }
+.legal a { color: #3f7fc4; text-decoration: underline; text-underline-offset: 3px; }
