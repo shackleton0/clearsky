@@ -88,21 +88,54 @@ function renderDone() {
     <h1>Now let's scan your face.</h1>
     <p class="qz-text">Face a window, hold your phone at arm's length, and keep your hair off your forehead. It takes about 10 seconds.</p>
     <dl class="qz-sum">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
-    <a class="btn btn-ink qz-cta" href="index.html#studio">Start my scan</a>
-    ${CONFIG.supabaseUrl ? `<p class="qz-fine"><a href="account.html?mode=signup&next=index.html%23studio">Create a free account</a> to keep your check-ins and plan on every device.</p>` : ""}
+    <button type="button" class="btn btn-ink qz-cta" id="qzScanBtn">Start my scan</button>
+    ${CONFIG.supabaseUrl ? `<p class="qz-fine"><a href="account.html?mode=signup&next=start.html%23scan">Create a free account</a> to keep your check-ins and plan on every device.</p>` : ""}
     <button type="button" class="link qz-redo" id="qzRedo">Change my answers</button>`;
   stage.querySelector("#qzRedo").onclick = () => { i = 2; render(-1); };
+  stage.querySelector("#qzScanBtn").onclick = openScan;
 }
+
+// ---------- The scan runs right here, inside the flow ----------
+// The studio and report markup is taken from index.html so there is one copy of it,
+// then app.js is loaded to drive it. Nobody is sent to the main site.
+const qz = document.getElementById("qz"), scanBox = document.getElementById("qzScan");
+let scanReady = null;
+async function openScan() {
+  qz.classList.add("is-scan"); qz.classList.remove("is-intro");
+  stage.hidden = true; scanBox.hidden = false;
+  bar.style.width = "100%"; back.style.visibility = "visible"; skip.hidden = true;
+  history.replaceState(null, "", "start.html#scan");
+  scrollTo({ top: 0 });
+  if (!scanReady) scanReady = (async () => {
+    const doc = new DOMParser().parseFromString(await (await fetch("index.html")).text(), "text/html");
+    for (const id of ["studio", "report", "principles"]) {
+      const el = doc.getElementById(id); if (!el) continue;
+      el.classList.remove("reveal"); el.querySelectorAll(".reveal").forEach((x) => x.classList.remove("reveal"));
+      scanBox.append(document.importNode(el, true));
+    }
+    const lbl = scanBox.querySelector("#studio .label"); if (lbl) lbl.textContent = "Your scan";
+    await import("./app.js");
+  })().catch((e) => { console.error(e); scanBox.innerHTML = `<p class="qz-text" style="text-align:center">The scanner couldn't load. Check your connection and refresh.</p>`; });
+}
+function closeScan() {
+  qz.classList.remove("is-scan"); scanBox.hidden = true; stage.hidden = false; skip.hidden = false;
+  scanBox.querySelector("video")?.srcObject?.getTracks().forEach((t) => t.stop());
+  i = STEPS.length - 1; go(0);
+}
+const skip = document.getElementById("qzSkip");
+skip.onclick = (e) => { e.preventDefault(); openScan(); };
 
 function go(d) {
   i = Math.max(0, Math.min(STEPS.length - 1, i + d));
   history.replaceState(null, "", `start.html${i ? `#${i}` : ""}`);
   render(d);
 }
-back.onclick = () => go(-1);
-addEventListener("keydown", (e) => { if (e.key === "Escape" || (e.key === "Backspace" && !e.target.matches("input"))) { if (i > 0) go(-1); } });
+back.onclick = () => (qz.classList.contains("is-scan") ? closeScan() : go(-1));
+addEventListener("keydown", (e) => { if (e.key === "Escape" || (e.key === "Backspace" && !e.target.matches("input"))) { if (qz.classList.contains("is-scan")) return; if (i > 0) go(-1); } });
 
 // Returning visitors who already answered land on the summary
 const fromHash = +location.hash.slice(1);
-i = Number.isInteger(fromHash) && fromHash > 0 && fromHash < STEPS.length ? fromHash : QUESTIONS.every((q) => q.id in answers) ? STEPS.length - 1 : 0;
+const wantScan = location.hash === "#scan";
+i = wantScan ? STEPS.length - 1 : Number.isInteger(fromHash) && fromHash > 0 && fromHash < STEPS.length ? fromHash : QUESTIONS.every((q) => q.id in answers) ? STEPS.length - 1 : 0;
 render();
+if (wantScan) openScan();

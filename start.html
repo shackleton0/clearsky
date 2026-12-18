@@ -31,7 +31,7 @@
     <div class="qz-top">
       <button type="button" class="qz-back" id="qzBack" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <a class="wordmark" href="index.html" aria-label="Clearsky home">clear<span>sky</span></a>
-      <a class="qz-skip" href="index.html#studio">Skip</a>
+      <a class="qz-skip" href="start.html#scan" id="qzSkip">Skip</a>
     </div>
     <div class="qz-bar" aria-hidden="true"><i id="qzBar"></i></div>
     <svg class="qz-sky" viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true">
@@ -40,6 +40,7 @@
       <path d="M-20 375 C 220 345, 480 385, 700 350 S 1010 310, 1220 340" />
     </svg>
     <section class="qz-stage" id="qzStage" aria-live="polite"></section>
+    <div class="qz-scan" id="qzScan" hidden></div>
   </main>
   <script type="module" src="start.js"></script>
 </body>

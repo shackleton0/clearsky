@@ -1349,3 +1349,9 @@ body.ringlight .cam-hint { background: rgba(10,20,34,.55); }
 .method-model b { font-weight: 500; color: var(--ink); }
 .qz-fine { text-wrap: balance; }
 .qz-display em { font-style: normal; font-weight: inherit; color: inherit; background: none; -webkit-background-clip: initial; background-clip: initial; -webkit-text-fill-color: currentColor; }
+
+/* ---------- Scan inside the start flow ---------- */
+.qz.is-scan .qz-sky { display: none; }
+.qz-scan { position: relative; z-index: 2; width: 100%; max-width: 1240px; margin: 0 auto; padding: clamp(20px, 4vh, 44px) clamp(16px, 3vw, 28px) 60px; }
+.qz-scan > .section { padding-top: 0; padding-bottom: clamp(28px, 5vh, 56px); }
+.qz-scan #report[hidden] ~ #principles { display: none; }

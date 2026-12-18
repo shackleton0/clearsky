@@ -493,7 +493,7 @@ function drawPortrait(r) {
 
 // ---------- Nav: compact on scroll + active section ----------
 const navEl = document.getElementById("nav");
-const onScroll = () => navEl.classList.toggle("scrolled", scrollY > 12);
+const onScroll = () => navEl?.classList.toggle("scrolled", scrollY > 12);
 addEventListener("scroll", onScroll, { passive: true }); onScroll();
 const navLinks = [...document.querySelectorAll(".nav nav a")];
 const spy = new IntersectionObserver((entries) => {
