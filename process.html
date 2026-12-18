@@ -102,5 +102,6 @@
     const onScroll = () => nav.classList.toggle("scrolled", scrollY > 12);
     addEventListener("scroll", onScroll, { passive: true }); onScroll();
   </script>
+  <script type="module">import { mountNavAccount, initAuth } from "./auth.js"; mountNavAccount(); initAuth();</script>
 </body>
 </html>

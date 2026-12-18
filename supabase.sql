@@ -72,6 +72,28 @@ revoke all on function public.my_access() from anon;
 grant execute on function public.redeem_code(text) to authenticated;
 grant execute on function public.my_access() to authenticated;
 
+-- 5. Account page: read your own profile, rename yourself, delete your own account.
+grant select on public.profiles to authenticated;
+
+create or replace function public.update_my_name(p_name text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Sign in first.'; end if;
+  update public.profiles set full_name = nullif(left(trim(p_name), 80), '') where id = auth.uid();
+end $$;
+
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Sign in first.'; end if;
+  delete from auth.users where id = auth.uid();   -- the profile goes with it (on delete cascade)
+end $$;
+
+revoke all on function public.update_my_name(text) from anon, public;
+revoke all on function public.delete_my_account() from anon, public;
+grant execute on function public.update_my_name(text) to authenticated;
+grant execute on function public.delete_my_account() to authenticated;
+
 -- Handy commands (run in the SQL Editor when you need them):
 --   Turn the trial off for everyone:  update public.coupons set active = false where code = 'TRIAL2027';
 --   Turn it back on:                  update public.coupons set active = true  where code = 'TRIAL2027';

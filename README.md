@@ -63,3 +63,7 @@ Off until `supabaseUrl` and `supabaseAnonKey` are set in `config.js`. Then a "Si
 - `supabase.sql` creates `profiles` (one per account, made on first sign-in), `coupons`, `redeem_code()` and `my_access()`. Codes can only be checked by the database, never read from the site.
 - `TRIAL2027` gives the Elite plan (every feature). Switch it off for everyone with `update public.coupons set active = false where code = 'TRIAL2027';` in the SQL Editor.
 - Stripe Payment Links get `client_reference_id` (the user's id) and `prefilled_email`, so a future webhook can set `profiles.plan` for paid users.
+
+## Account page
+
+`account.html` + `account.js`: sign in or create an account (email and password), sign in with an email link, forgot / reset password, and when signed in: plan and access code, name, change email, change password, sign out (here or everywhere) and delete account. The nav shows an account menu on every page. Google sign-in appears too once `googleSignIn: true` is set in `config.js`.
