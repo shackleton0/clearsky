@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Clearsky — Get started</title>
+  <meta name="description" content="A few short questions before your Clearsky scan." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200;300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script>document.documentElement.classList.add("js")</script>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><radialGradient id='g' cx='.35' cy='.3'><stop offset='0' stop-color='white'/><stop offset='1' stop-color='%2393b8dc'/></radialGradient></defs><circle cx='32' cy='32' r='28' fill='url(%23g)'/></svg>" />
+</head>
+<body>
+  <!-- ambient aura behind the glass -->
+  <div class="aura" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span>
+  </div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="liquid" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="noise">
+        <animate attributeName="baseFrequency" dur="18s" values="0.008 0.012;0.012 0.008;0.008 0.012" repeatCount="indefinite" />
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="28" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </svg>
+
+  <main class="qz" id="qz">
+    <div class="qz-top">
+      <button type="button" class="qz-back" id="qzBack" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <a class="wordmark" href="index.html" aria-label="Clearsky home">clear<span>sky</span></a>
+      <a class="qz-skip" href="index.html#studio">Skip</a>
+    </div>
+    <div class="qz-bar" aria-hidden="true"><i id="qzBar"></i></div>
+    <svg class="qz-sky" viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M-20 300 C 200 240, 330 330, 560 270 S 930 200, 1220 260" />
+      <path d="M-20 340 C 260 290, 420 360, 640 310 S 980 250, 1220 300" />
+      <path d="M-20 375 C 220 345, 480 385, 700 350 S 1010 310, 1220 340" />
+    </svg>
+    <section class="qz-stage" id="qzStage" aria-live="polite"></section>
+  </main>
+  <script type="module" src="start.js"></script>
+</body>
+</html>

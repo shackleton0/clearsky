@@ -205,7 +205,11 @@ export function buildReport(r, pref) {
   // ----- Hair: ranked -----
   const pool = HAIR.filter((h) => (pref === "masc" ? h.g === "m" : pref === "fem" ? h.g === "f" : true));
   // In-depth scan: hair texture, current length and temples feed the ranking.
-  const hr = r.hair && !r.hair.none ? r.hair : null;
+  const it = r.intake || {};
+  const TX = ["Straight", "Wavy", "Curly", "Coily"], LN = ["Buzzed", "Short", "Ear length", "Chin length", "Shoulder length", "Long"];
+  const hint = it.hair !== undefined && it.hair !== "" && it.len !== undefined
+    ? { textureIdx: +it.hair, texture: TX[+it.hair], len: +it.len, length: LN[+it.len], tied: false, receding: false, fromAnswers: true } : null;
+  const hr = r.hair && !r.hair.none ? r.hair : hint;
   const hairFit = (h) => {
     let v = h.classic ? 0.25 : 0;                          // timeless cuts get a nudge
     if (h.tight) v -= N.width < -0.6 ? 0 : 0.35;           // clipped sides only when the face really calls for it
@@ -314,13 +318,18 @@ export function buildReport(r, pref) {
   };
 
   // ----- Skin regimen -----
-  const oily = s.shine > 8, dry = s.shine < 1.2, red = s.redness > 16.5 || s.rednessRel > 3, rough = s.reliableTexture && s.texture > 2.8, dark = s.underEye > 6;
+  const said = it.skin, sens = said === "sensitive", teen = it.age === "u18";
+  const redM = s.redness > 16.5 || s.rednessRel > 3;
+  // Measured readings lead; when the photo couldn't be read, the person's own answer fills in.
+  const oily = r.skinUnread ? said === "oily" || said === "combo" : s.shine > 8;
+  const dry = r.skinUnread ? said === "dry" : s.shine < 1.2 || (said === "dry" && s.shine < 4);
+  const red = redM || sens, rough = s.reliableTexture && s.texture > 2.8, dark = s.underEye > 6;
   const am = [], pm = [];
   // step(key, text, why, week): key maps to products.js, week = when to start it
   const step = (list, key, text, w, week = 1) => list.push({ key, text, why: w, week });
-  step(am, oily ? "cleanser_sa" : red ? "cleanser_gentle" : dry ? "cleanser_cream" : "cleanser_gelcream", oily ? "Gel cleanser with salicylic acid" : red ? "Low-pH, fragrance-free gentle cleanser" : dry ? "Cream cleanser" : "Gentle gel-cream cleanser", oily ? `T-zone shine ${f(s.shine, 1)}%.` : red ? `Cheek redness a* ${f(s.redness, 1)}.` : dry ? `Very low shine (${f(s.shine, 1)}%) suggests a drier surface.` : `Balanced shine at ${f(s.shine, 1)}%.`);
+  step(am, oily && !sens ? "cleanser_sa" : red ? "cleanser_gentle" : dry ? "cleanser_cream" : "cleanser_gelcream", oily && !sens ? "Gel cleanser with salicylic acid" : red ? "Low-pH, fragrance-free gentle cleanser" : dry ? "Cream cleanser" : "Gentle gel-cream cleanser", oily && !sens ? `T-zone shine ${f(s.shine, 1)}%.` : red ? (redM ? `Cheek redness a* ${f(s.redness, 1)}.` : "You said your skin reacts easily.") : dry ? `Very low shine (${f(s.shine, 1)}%) suggests a drier surface.` : `Balanced shine at ${f(s.shine, 1)}%.`);
   if (red && oily) step(am, "niacinamide", "Niacinamide serum", `Covers both shine (${f(s.shine, 1)}%) and redness (a* ${f(s.redness, 1)}).`, 3);
-  else if (red) step(am, "centella", "Centella or niacinamide calming serum", `Calms redness (a* ${f(s.redness, 1)}).`, 3);
+  else if (red) step(am, "centella", "Centella or niacinamide calming serum", redM ? `Calms redness (a* ${f(s.redness, 1)}).` : "Calms skin that reacts easily.", 3);
   else if (oily) step(am, "niacinamide", "Niacinamide serum", `Regulates oil at ${f(s.shine, 1)}% shine.`, 3);
   else step(am, "vitc", "Vitamin C serum", `Redness is calm (a* ${f(s.redness, 1)}), so your skin can take an antioxidant serum.`, 3);
   if (dark) step(am, "eye_caffeine", "Caffeine eye serum, patted in", `Under-eye contrast ${f(s.underEye, 1)} ΔL*.`, 3);
@@ -329,16 +338,22 @@ export function buildReport(r, pref) {
 
   if (oily) step(pm, "micellar", "Micellar water first, to lift SPF", "A double cleanse removes sunscreen fully on oily skin.");
   pm.push({ key: am[0].key, text: am[0].text, why: "Same cleanser as the morning.", week: 1, dup: true });
-  if (rough) step(pm, "retinoid_strong", "Retinoid 3 nights a week, building to nightly", `Texture σ ${f(s.texture, 2)}. A retinoid refines it over 8–12 weeks.`, 5);
+  if (teen) { /* no retinoid under 18: cleanser, moisturiser and SPF do the work */ }
+  else if (sens) step(pm, "retinol", "Gentle retinol, 2 nights a week", "You said your skin reacts easily, so start with the gentlest retinoid.", 5);
+  else if (rough) step(pm, "retinoid_strong", "Retinoid 3 nights a week, building to nightly", `Texture σ ${f(s.texture, 2)}. A retinoid refines it over 8–12 weeks.`, 5);
   else if (s.reliableTexture) step(pm, "retinal", "Gentle retinal, 2–3 nights a week", `Texture is already smooth (σ ${f(s.texture, 2)}), so use a gentle retinoid for prevention.`, 5);
   else step(pm, "retinol", "Gentle retinol, 2 nights a week", "Texture couldn't be read at this resolution, so start conservatively.", 5);
-  if (red) step(pm, "azelaic", "Azelaic acid on the nights you skip the retinoid", `Targets redness (a* ${f(s.redness, 1)}).`, 7);
-  if (oily) step(pm, "bha", "BHA exfoliant twice a week, not on retinoid nights", `Targets T-zone shine (${f(s.shine, 1)}%).`, 7);
+  if (redM) step(pm, "azelaic", "Azelaic acid on the nights you skip the retinoid", `Targets redness (a* ${f(s.redness, 1)}).`, 7);
+  if (oily && !sens) step(pm, "bha", "BHA exfoliant twice a week, not on retinoid nights", `Targets T-zone shine (${f(s.shine, 1)}%).`, 7);
   if (dark) step(pm, "eye_peptide", "Peptide eye cream", `Supports the under-eye (${f(s.underEye, 1)} ΔL*).`, 3);
   pm.push({ key: am.find((x) => x.key.startsWith("moist_")).key, text: dry ? "Same ceramide cream, a thicker layer" : "Same moisturiser as the morning", why: "Seals in the actives.", week: 1, dup: true });
 
+  const core = (x) => /^(cleanser_|moist_|spf_)/.test(x.key);
+  const fit = (list) => it.time === "quick" ? list.filter(core) : it.time === "balanced" ? list.filter((x) => core(x) || x.week < 7) : list;
+  am.splice(0, am.length, ...fit(am)); pm.splice(0, pm.length, ...fit(pm));
+
   if (dark) cand.push({ score: (s.underEye - 6) / 4 + 0.5, title: "Brighten the under-eye", text: `Under-eye contrast is ${f(s.underEye, 1)} ΔL*. Sleep, a caffeine serum in the morning and a peptide cream at night.` });
-  if (red) cand.push({ score: Math.max(s.redness - 16.5, s.rednessRel - 3, 0) / 3 + 0.5, title: "Calm the redness", text: `Cheek a* is ${f(s.redness, 1)}. Niacinamide, azelaic acid and mineral SPF, and skip harsh scrubs.` });
+  if (redM) cand.push({ score: Math.max(s.redness - 16.5, s.rednessRel - 3, 0) / 3 + 0.5, title: "Calm the redness", text: `Cheek a* is ${f(s.redness, 1)}. Niacinamide, azelaic acid and mineral SPF, and skip harsh scrubs.` });
   if (rough) cand.push({ score: (s.texture - 2.8) / 0.8 + 0.4, title: "Refine texture", text: `Texture σ ${f(s.texture, 2)}. Adapalene three nights a week; expect visible change in 8–12 weeks.` });
   if (oily) cand.push({ score: (s.shine - 8) / 3 + 0.4, title: "Control T-zone shine", text: `Shine covers ${f(s.shine, 1)}% of the T-zone. Salicylic cleanser, gel moisturiser and BHA twice a week.` });
 
@@ -346,7 +361,7 @@ export function buildReport(r, pref) {
   const life = [];
   if (dark) life.push(item("Hold a fixed 7–9 hour sleep window", `Your under-eye reads ${f(s.underEye, 1)} ΔL* darker than the cheek.`));
   if (g.jawAngle > 138) life.push(item("Strength training 3×/week and a modest calorie deficit", `Jaw contour ${f(g.jawAngle, 0)}°. Lower body fat is the most effective way to sharpen it.`));
-  if (red) life.push(item("Cut back on alcohol, very hot showers and spicy food", `They all raise facial redness (a* ${f(s.redness, 1)}).`));
+  if (redM) life.push(item("Cut back on alcohol, very hot showers and spicy food", `They all raise facial redness (a* ${f(s.redness, 1)}).`));
   if (oily) life.push(item("Change pillowcases twice a week and keep your phone screen clean", `Reduces oil transfer at ${f(s.shine, 1)}% shine.`));
   if (g.symmetry < 88) life.push(item("Alternate which side you sleep on, and chew on both sides", `Symmetry ${f(g.symmetry, 1)}. Habitual one-sided pressure can add to asymmetry over time.`));
   if (!life.length) life.push(item("Maintain your current habits", `Skin, under-eye and jaw readings are all within range. Daily SPF protects that.`));

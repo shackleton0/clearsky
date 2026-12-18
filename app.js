@@ -220,6 +220,8 @@ document.querySelectorAll(".segmented button").forEach((b) =>
     if (last) renderRecommendations(last);
   })
 );
+// Answers from the "Get started" questions (start.html), kept in this browser only
+const intake = (() => { try { return JSON.parse(localStorage.getItem("clearsky.intake.v1")) || null; } catch { return null; } })();
 const thumb = document.querySelector(".seg-thumb");
 function moveThumb() {
   const idx = [...document.querySelectorAll(".segmented button")].findIndex((x) => x.classList.contains("active"));
@@ -305,6 +307,7 @@ async function run(img, oval = null, preset = null) {
     stage.classList.remove("scanning"); setProgress(0);
     return setStatus("The portrait could not be analysed. Please try another image.", true);
   }
+  r.intake = intake;
   r.skinUnread = !skinQuality(r).ok; // skin-based advice is held back unless the photo is good enough
   last = r;
   stage.classList.remove("scanning");
@@ -500,3 +503,6 @@ const spy = new IntersectionObserver((entries) => {
   });
 }, { rootMargin: "-45% 0px -50% 0px" });
 navLinks.forEach((a) => { const t = document.querySelector(a.getAttribute("href")); if (t) spy.observe(t); });
+
+// Preselect the haircut list from the start questions
+if (intake?.cuts) document.querySelector(`.segmented button[data-style="${intake.cuts}"]`)?.click();
