@@ -1,6 +1,6 @@
 import { CONFIG } from "./config.js";
 import { localPlan, region } from "./region.js";
-import { accountsOn, initAuth, mountNavAccount, onAuth, currentUser, hasAccess, currentPlan, redeem } from "./auth.js";
+import { accountsOn, initAuth, mountNavAccount, onAuth, currentUser, hasAccess, currentPlan } from "./auth.js";
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
@@ -17,51 +17,24 @@ el.innerHTML = (CONFIG.plans || []).map(localPlan).map((p) => `
     <small class="plan-msg"></small>
   </article>`).join("");
 
-// Buying needs an account first, so the purchase lands on the right profile.
-el.querySelectorAll(".plan-cta").forEach((a) => a.addEventListener("click", (e) => {
-  const msg = a.nextElementSibling;
-  if (!accountsOn()) { if (a.hasAttribute("data-soon")) { e.preventDefault(); msg.textContent = "Launching soon."; } return; }
-  e.preventDefault();
-  const user = currentUser();
-  if (!user) { location.href = "account.html?mode=signup&next=pricing.html"; return; }
-  if (hasAccess()) { msg.textContent = "Already included in your plan."; return; }
-  if (a.hasAttribute("data-soon")) { msg.textContent = "Card payments are launching soon. Have a code? Enter it above."; document.getElementById("codeInput")?.focus(); return; }
-  // Stripe Payment Links accept these, so the payment can be matched to this account.
-  const u = new URL(a.href);
-  u.searchParams.set("client_reference_id", user.id);
-  if (user.email) u.searchParams.set("prefilled_email", user.email);
-  location.href = u.toString();
-}));
+// Choosing a plan goes to checkout (which asks people to sign up first if they haven't).
+el.querySelectorAll(".plan-cta").forEach((a, i) => {
+  const p = (CONFIG.plans || [])[i];
+  if (!accountsOn()) { a.addEventListener("click", (e) => { if (a.hasAttribute("data-soon")) { e.preventDefault(); a.nextElementSibling.textContent = "Launching soon."; } }); return; }
+  a.href = `checkout.html?plan=${p.id}`;
+  a.removeAttribute("data-soon");
+});
 
-// Account panel: step 1 sign in with Google, step 2 enter a code (or pick a plan below).
+// Status strip for people who already have a plan.
 const panel = document.getElementById("account");
 function drawPanel() {
-  if (!accountsOn()) return;
-  panel.hidden = false;
   const user = currentUser();
-  if (!user) {
-    panel.innerHTML = `<div><p class="label">Step 1</p><h3>Create your free account</h3><p class="muted">Your plan follows you to every device. Takes 20 seconds.</p></div>
-      <div class="btn-row"><a class="btn btn-ink" href="account.html?mode=signup&next=pricing.html">Create account</a><a class="btn btn-glass" href="account.html?next=pricing.html">Sign in</a></div>`;
-    return;
-  }
-  if (hasAccess()) {
-    const p = currentPlan();
-    panel.innerHTML = `<div><p class="label">You're all set</p><h3>${p[0].toUpperCase() + p.slice(1)}: every feature unlocked</h3><p class="muted"></p></div>
-      <a class="btn btn-ink" href="index.html#studio">Start a scan</a>`;
-    panel.querySelector(".muted").textContent = `Signed in as ${user.email}.`;
-    return;
-  }
-  panel.innerHTML = `<div><p class="label">Step 2</p><h3>Have a code?</h3><p class="muted"></p></div>
-    <form class="code-form" id="codeForm"><input id="codeInput" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter code" aria-label="Access code" required><button class="btn btn-ink" type="submit">Apply</button><small class="code-msg" role="status"></small></form>`;
-  panel.querySelector(".muted").textContent = `Signed in as ${user.email}. Enter a code, or choose a plan below.`;
-  const form = panel.querySelector("#codeForm"), msg = form.querySelector(".code-msg");
-  form.onsubmit = async (e) => {
-    e.preventDefault();
-    const btn = form.querySelector("button"); btn.disabled = true; msg.textContent = "Checking…";
-    const res = await redeem(form.codeInput.value);
-    btn.disabled = false;
-    msg.textContent = res?.ok ? "" : res?.error || "That code isn't valid.";
-  };
+  if (!user || !hasAccess()) { panel.hidden = true; return; }
+  panel.hidden = false;
+  const p = currentPlan();
+  panel.innerHTML = `<div><p class="label">You're all set</p><h3>${p[0].toUpperCase() + p.slice(1)}: every feature unlocked</h3><p class="muted"></p></div>
+    <a class="btn btn-ink" href="index.html#studio">Start a scan</a>`;
+  panel.querySelector(".muted").textContent = `Signed in as ${user.email}.`;
 }
 if (accountsOn()) {
   mountNavAccount();

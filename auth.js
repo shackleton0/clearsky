@@ -66,9 +66,10 @@ export function initAuth() {
 const client = async () => { await initAuth(); if (!sb) throw new Error("Accounts aren't available right now. Refresh and try again."); return sb; };
 
 // ---------- Sign in / sign up ----------
-export async function signUp(email, password, name) {
+const backTo = (next) => base() + "account.html" + (next ? "?next=" + encodeURIComponent(next) : "");
+export async function signUp(email, password, name, next) {
   const s = await client();
-  const { data, error } = await s.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name?.trim() || undefined }, emailRedirectTo: base() + "account.html" } });
+  const { data, error } = await s.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name?.trim() || undefined }, emailRedirectTo: backTo(next) } });
   if (error) fail(error);
   if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error(friendly({ message: "already registered" }));
   return { needsConfirm: !data.session };
@@ -79,14 +80,14 @@ export async function signInPassword(email, password) {
   if (error) fail(error);
   await refresh();
 }
-export async function signInEmail(email, next = base() + "account.html") {
+export async function signInEmail(email, next) {
   const s = await client();
-  const { error } = await s.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: next } });
+  const { error } = await s.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: backTo(next) } });
   if (error) fail(error);
 }
-export async function signIn(next = base() + "account.html") { // Google
+export async function signIn(next) { // Google
   const s = await client();
-  const { error } = await s.auth.signInWithOAuth({ provider: "google", options: { redirectTo: next } });
+  const { error } = await s.auth.signInWithOAuth({ provider: "google", options: { redirectTo: backTo(next) } });
   if (error) fail(error);
 }
 export async function sendPasswordReset(email) {

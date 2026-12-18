@@ -1150,3 +1150,65 @@ body.ringlight .cam-hint { background: rgba(10,20,34,.55); }
   .auth-show h1 { margin: 18px 0 0; font-size: 1.8rem; }
   .auth-show h1 br { display: none; }
 }
+
+/* ---------- Checkout ---------- */
+.co-steps { list-style: none; display: flex; justify-content: center; align-items: center; gap: 10px; padding: 0; margin: 0 0 30px; font-size: .85rem; color: var(--ink-3); }
+.co-steps li { display: flex; align-items: center; gap: 8px; }
+.co-steps li:not(:last-child)::after { content: ""; width: 44px; height: 1px; background: var(--rule-2); margin-left: 8px; }
+.co-steps span, .co-steps svg { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; font-size: .75rem; font-weight: 600; background: #eef2f7; color: var(--ink-3); }
+.co-steps svg { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; padding: 5px; background: #4fa77b; }
+.co-steps li.on { color: var(--ink); font-weight: 500; }
+.co-steps li.on span { background: #5b97d8; color: #fff; }
+.co-steps li.done { color: var(--ink-2); }
+.co-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 22px; align-items: start; }
+.co-summary, .co-pay { padding: 32px clamp(22px, 3.5vw, 38px); }
+.co-summary h2 { font-size: 2.2rem; margin: 26px 0 6px; }
+.co-summary > .muted { margin: 0 0 18px; }
+.co-plan-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.co-plan-pick button { position: relative; display: grid; gap: 4px; text-align: left; padding: 14px 16px; border-radius: 18px; border: 1.5px solid var(--rule-2); background: #fff; font: inherit; color: var(--ink); cursor: pointer; transition: border-color .2s, box-shadow .2s, background .2s; }
+.co-plan-pick button:hover { border-color: rgba(91,151,216,.5); }
+.co-plan-pick button[aria-checked="true"] { border-color: #5b97d8; background: #f2f7fd; box-shadow: 0 0 0 4px rgba(91,151,216,.14); }
+.co-plan-pick b { font-weight: 500; }
+.co-plan-pick span { font-size: .85rem; color: var(--ink-2); }
+.co-plan-pick small { color: var(--ink-3); margin-left: 3px; }
+.co-plan-pick em { position: absolute; top: -9px; right: 10px; font-style: normal; font-size: .62rem; font-weight: 600; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; background: #5b97d8; color: #fff; }
+.co-feats { list-style: none; padding: 0; margin: 0; display: grid; gap: 11px; }
+.co-feats li { display: flex; gap: 10px; align-items: flex-start; color: var(--ink-2); font-size: .95rem; }
+.co-feats svg { width: 16px; height: 16px; flex: none; margin-top: 3px; fill: none; stroke: #3f7fc4; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.co-pay { position: sticky; top: 100px; }
+.co-pay h3 { font-size: 1.3rem; margin-bottom: 16px; }
+.co-lines { margin: 0 0 22px; display: grid; gap: 10px; }
+.co-lines div { display: flex; justify-content: space-between; gap: 12px; font-size: .95rem; }
+.co-lines dt { color: var(--ink-2); }
+.co-lines dd { margin: 0; }
+.co-total { padding-top: 12px; border-top: 1px solid var(--rule); font-weight: 500; font-size: 1.05rem !important; }
+.co-total dt { color: var(--ink) !important; }
+.co-code { padding: 18px; border-radius: 18px; background: #f4f7fb; margin-bottom: 20px; }
+.co-code label { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weight: 500; color: var(--ink-2); margin-bottom: 10px; }
+.co-code label svg { width: 16px; height: 16px; fill: none; stroke: #3f7fc4; stroke-width: 1.8; stroke-linejoin: round; }
+.co-code-row { display: flex; gap: 8px; }
+.co-code input { flex: 1; min-width: 0; font: inherit; font-size: 1rem; letter-spacing: .08em; text-transform: uppercase; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--rule-2); background: #fff; }
+.co-code input::placeholder { text-transform: none; letter-spacing: 0; }
+.co-code input:focus { outline: none; border-color: #5b97d8; box-shadow: 0 0 0 4px rgba(91,151,216,.16); }
+.co-code .btn { padding: 12px 20px; }
+.co-code .form-msg { margin-top: 10px; }
+#coPay { gap: 8px; }
+#coPay svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+#coPay:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+.co-fine { font-size: .8rem; color: var(--ink-3); text-align: center; margin: 12px 0 0; line-height: 1.5; }
+.co-who { font-size: .8rem; color: var(--ink-3); text-align: center; margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--rule); }
+.co-who a { color: #3f7fc4; }
+.co-done { max-width: 620px; margin: 0 auto; text-align: center; padding: 48px clamp(24px, 5vw, 56px); }
+.co-done-ic { width: 72px; height: 72px; margin: 0 auto 18px; display: grid; place-items: center; border-radius: 50%; background: #e2f3ea; animation: popIn .4s var(--out); }
+.co-done-ic svg { width: 34px; height: 34px; fill: none; stroke: #2f8a5b; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.co-done h1 { font-size: clamp(2rem, 4.5vw, 2.8rem); margin: 6px 0 12px; }
+.co-done .muted { margin-bottom: 26px; }
+.btn-row.center { justify-content: center; }
+@media (max-width: 860px) {
+  .co-grid { grid-template-columns: 1fr; }
+  .co-pay { position: static; }
+}
+@media (max-width: 520px) {
+  .co-plan-pick { grid-template-columns: 1fr; }
+  .co-steps li:not(:last-child)::after { width: 18px; }
+}

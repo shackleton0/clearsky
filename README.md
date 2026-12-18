@@ -67,3 +67,7 @@ Off until `supabaseUrl` and `supabaseAnonKey` are set in `config.js`. Then a "Si
 ## Account page
 
 `account.html` + `account.js`: sign in or create an account (email and password), sign in with an email link, forgot / reset password, and when signed in: plan and access code, name, change email, change password, sign out (here or everywhere) and delete account. The nav shows an account menu on every page. Google sign-in appears too once `googleSignIn: true` is set in `config.js`.
+
+## Checkout
+
+Choosing a plan on `pricing.html` opens `checkout.html?plan=…`. Signed-out visitors are sent to create an account first (`account.html?mode=signup&next=checkout.html?plan=…`, carried through the confirmation email) and come back to checkout. Checkout shows the plan, an order summary, a discount code box (codes from the `coupons` table, e.g. TRIAL2027) and "Continue to payment", which opens the plan's Stripe Payment Link once its `url` is set in `config.js`.

@@ -9,7 +9,8 @@ import {
 
 const root = document.getElementById("acctRoot");
 const params = new URLSearchParams(location.search);
-const next = (() => { const n = params.get("next"); return n && /^[\w-]+\.html(#[\w-]+)?$/.test(n) ? n : null; })();
+const next = (() => { const n = params.get("next"); return n && /^[\w-]+\.html(\?[\w=&-]+)?(#[\w-]+)?$/.test(n) ? n : null; })();
+const nextPlan = (() => { const m = next && next.match(/^checkout\.html\?plan=(\w+)/); return m && (CONFIG.plans || []).find((p) => p.id === m[1]); })();
 let view = params.get("mode") === "signup" ? "signup" : "signin";
 let lastEmail = "";
 let flash = null; // one-time success banner on the dashboard
@@ -111,12 +112,12 @@ function renderAuth() {
   if (view === "sent") body = `
     <div class="sent-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg></div>
     <h2 class="auth-title center">Check your inbox</h2>
-    <p class="auth-sub center">We sent an email to <b>${esc(lastEmail)}</b>. Open the link in it on this device to continue. It can take a minute, and sometimes lands in spam.</p>
+    <p class="auth-sub center">We sent an email to <b>${esc(lastEmail)}</b>. Open the link in it on this device to continue${nextPlan ? ` to ${esc(nextPlan.name)} checkout` : ""}. It can take a minute, and sometimes lands in spam.</p>
     <button type="button" class="btn btn-glass btn-block" data-go="signin">Back to sign in</button>`;
 
   const heads = {
-    signin: ["Welcome back", "Sign in to see your plan, check-ins and reports."],
-    signup: ["Create your account", "Free to start. No card needed."],
+    signin: nextPlan ? ["Welcome back", `Sign in to continue to ${nextPlan.name}.`] : ["Welcome back", "Sign in to see your plan, check-ins and reports."],
+    signup: nextPlan ? ["Create your account", `Step 1 of 2. Next, check out ${nextPlan.name} or apply a discount code.`] : ["Create your account", "Free to start. No card needed."],
   };
   const showcase = `
       <aside class="auth-show" aria-hidden="true">
@@ -162,7 +163,7 @@ function renderAuth() {
     view = b.dataset.go; renderAuth();
     root.querySelector("input")?.focus();
   }));
-  root.querySelector("#gBtn")?.addEventListener("click", () => signIn().catch((x) => alert(x.message)));
+  root.querySelector("#gBtn")?.addEventListener("click", () => signIn(next).catch((x) => alert(x.message)));
   const remember = (f) => (lastEmail = String(f.get("email") || "").trim());
   const need = (f, ...keys) => { for (const k of keys) if (!String(f.get(k) || "").trim()) throw new Error(k === "email" ? "Enter your email." : "Enter your password."); };
   const fIn = root.querySelector("#fIn");
@@ -171,13 +172,13 @@ function renderAuth() {
   if (fUp) action(fUp, async (f) => {
     remember(f); need(f, "email", "password");
     if (String(f.get("password")).length < 8) throw new Error("Use a password with at least 8 characters.");
-    const r = await signUp(f.get("email"), f.get("password"), f.get("name"));
+    const r = await signUp(f.get("email"), f.get("password"), f.get("name"), next);
     if (r.needsConfirm) { view = "sent"; renderAuth(); } else goNext();
   });
   const fForgot = root.querySelector("#fForgot");
   if (fForgot) action(fForgot, async (f) => { remember(f); need(f, "email"); await sendPasswordReset(f.get("email")); view = "sent"; renderAuth(); });
   const fMagic = root.querySelector("#fMagic");
-  if (fMagic) action(fMagic, async (f) => { remember(f); need(f, "email"); await signInEmail(f.get("email")); view = "sent"; renderAuth(); });
+  if (fMagic) action(fMagic, async (f) => { remember(f); need(f, "email"); await signInEmail(f.get("email"), next); view = "sent"; renderAuth(); });
 }
 function goNext() { if (next) location.href = next; }
 
