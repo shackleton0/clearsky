@@ -1,0 +1,248 @@
+// Today: the page people come back to. Daily routine with streaks, a 30-day program,
+// progress photos and the skin score trend. Everything is stored in this browser only.
+// Free: 7-day preview from the first visit, then Plus. The barber card stays free.
+import { CONFIG } from "./config.js";
+import { PRODUCTS } from "./products.js";
+import { PROGRAMS, fill } from "./programs.js";
+import { loadMe } from "./snapshot.js";
+import { premium } from "./lock.js";
+import { showFull } from "./barber.js";
+import { accountsOn, initAuth, mountNavAccount, onAuth } from "./auth.js";
+
+const root = document.getElementById("today");
+const DAY = 864e5, TRIAL_DAYS = 7;
+const K = { days: "clearsky.days.v1", prog: "clearsky.program.v1", trial: "clearsky.trial.v1", checkins: "clearsky.checkins.v1" };
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
+const sod = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const dk = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const between = (a, b) => Math.round((sod(b) - sod(a)) / DAY);
+const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
+
+const me = loadMe();
+
+// ---------- Access ----------
+function trial() {
+  let t = get(K.trial, null);
+  if (!t && me) { t = { start: Date.now() }; put(K.trial, t); }
+  const left = t ? Math.max(0, TRIAL_DAYS - between(t.start, Date.now())) : TRIAL_DAYS;
+  return { left };
+}
+const access = () => premium() || trial().left > 0;
+
+// ---------- Routine + streak ----------
+const week = () => Math.floor(between(me.firstAt, Date.now()) / 7) + 1;
+function steps(when) {
+  return (me.regimen[when] || []).filter((s) => PRODUCTS[s.key] && s.week <= week())
+    .map((s) => ({ key: s.key, step: PRODUCTS[s.key].step, prod: `${PRODUCTS[s.key].brand} ${PRODUCTS[s.key].name}` }));
+}
+const days = () => get(K.days, {});
+function complete(rec) {
+  if (!rec) return false;
+  const am = steps("am"), pm = steps("pm");
+  return am.every((s) => rec.am?.includes(s.key)) && pm.every((s) => rec.pm?.includes(s.key));
+}
+function streak() {
+  const d = days();
+  let t = sod(), n = 0;
+  if (!complete(d[dk(t)])) t -= DAY; // today isn't over yet
+  while (complete(d[dk(t)])) { n++; t -= DAY; }
+  let best = 0, run = 0;
+  for (let i = 120; i >= 0; i--) { run = complete(d[dk(sod() - i * DAY)]) ? run + 1 : 0; best = Math.max(best, run); }
+  return { n, best: Math.max(best, n) };
+}
+
+// ---------- Rendering ----------
+function render() {
+  if (!me) return empty();
+  const open = access(), plus = premium(), t = trial();
+  const dayN = between(me.firstAt, Date.now()) + 1;
+  const st = streak();
+  const date = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  const hello = st.n >= 3 ? `${st.n} days in a row. Keep it going.` : dayN === 1 ? "Day one. Start with tonight's routine." : "Two minutes, morning and night. That's the whole job.";
+
+  root.innerHTML = `
+    <header class="td-head">
+      <div>
+        <p class="label">${esc(date)}</p>
+        <h1>Today</h1>
+        <p class="td-hello">${esc(hello)}</p>
+      </div>
+      <div class="td-streak glass" aria-label="Streak">
+        ${ring(st.n)}
+        <div><b>${st.n}</b><span>day streak</span><small>Best: ${st.best} · Week ${week()} of your plan</small></div>
+      </div>
+    </header>
+    ${plus ? "" : open ? `<p class="td-trial"><span>Free preview</span>${t.left} day${t.left === 1 ? "" : "s"} left to try everything on this page.</p>` : ""}
+    <div class="td-grid">
+      <section class="td-card glass td-routine ${open ? "" : "is-locked"}">
+        <header><p class="label">Your routine</p><h2>Today's steps</h2></header>
+        ${checklist("am", "Morning", SUN)}${checklist("pm", "Evening", MOON)}
+        ${history()}
+        <button type="button" class="btn btn-glass btn-sm td-remind">Add daily reminders to my calendar</button>
+        ${open ? "" : lockCard("Keep your streak going", "Tick off your routine, build streaks and get daily reminders with Plus.")}
+      </section>
+      <div class="td-side">
+        <section class="td-card glass td-program ${open ? "" : "is-locked"}">${program()}${open ? "" : lockCard("Daily programs", "A small task each day for 30 days: clearer skin, sharper habits, your best cut.")}</section>
+        <section class="td-card glass td-score">${score()}</section>
+        ${me.barber ? `<section class="td-card glass td-barber"><p class="label">Your cut · free</p><h3>${esc(me.barber.name)}</h3><p class="muted">${esc(me.barber.sides)}</p><button type="button" class="btn btn-ink btn-sm" data-show-barber>Show at the barber</button></section>` : ""}
+      </div>
+      <section class="td-card glass td-photos ${open ? "" : "is-locked"}" id="photos">${photosShell()}${open ? "" : lockCard("See your progress", "Same-angle photos with a before-and-after slider. They never leave your phone.")}</section>
+    </div>
+    <p class="td-fine">Everything on this page is saved in this browser only. Not medical advice: if spots are painful, deep or scarring, see a doctor.</p>`;
+  wire(open);
+}
+
+function ring(n) {
+  const p = Math.min(1, n / 30), r = 26, c = 2 * Math.PI * r;
+  return `<svg class="td-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" class="bg"/><circle cx="32" cy="32" r="${r}" class="fg" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p)}"/></svg>`;
+}
+
+function checklist(when, title, icon) {
+  const list = steps(when), rec = days()[dk()] || {}, done = rec[when] || [];
+  const n = list.filter((s) => done.includes(s.key)).length;
+  return `<div class="td-list ${n === list.length ? "done" : ""}">
+    <div class="td-list-head"><span class="td-ic">${icon}</span><b>${title}</b><small>${n}/${list.length}</small></div>
+    <ul>${list.map((s) => `<li><button type="button" class="td-check" data-when="${when}" data-key="${esc(s.key)}" aria-pressed="${done.includes(s.key)}"><i>${TICK}</i><span><b>${esc(s.step)}</b><small>${esc(s.prod)}</small></span></button></li>`).join("")}</ul>
+  </div>`;
+}
+
+function history() {
+  const d = days();
+  const cells = Array.from({ length: 14 }, (_, i) => { const t = sod() - (13 - i) * DAY; const rec = d[dk(t)]; const c = complete(rec) ? "full" : rec && (rec.am?.length || rec.pm?.length) ? "part" : ""; return `<i class="${c}" title="${new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" })}"></i>`; }).join("");
+  return `<div class="td-hist"><p class="label">Last 14 days</p><div>${cells}</div></div>`;
+}
+
+function program() {
+  const p = get(K.prog, null), prog = p && PROGRAMS.find((x) => x.id === p.id);
+  if (!prog) return `<header><p class="label">30-day programs</p><h2>Pick one to start</h2></header>
+    <div class="td-progs">${PROGRAMS.map((x) => `<button type="button" class="td-prog" data-start="${x.id}"><b>${esc(x.name)}</b><small>${esc(fill(x.blurb, me))}</small><span>Start</span></button>`).join("")}</div>`;
+  const n = Math.min(30, between(p.start, Date.now()) + 1), task = prog.days[n - 1], did = (p.done || []).includes(n);
+  return `<header><p class="label">${esc(prog.name)} · Day ${n} of 30</p><h2>${esc(fill(task[0], me))}</h2></header>
+    <p class="td-task">${esc(fill(task[1], me))}</p>
+    <p class="td-why"><b>Why:</b> ${esc(fill(task[2], me))}</p>
+    <button type="button" class="btn ${did ? "btn-glass" : "btn-ink"} btn-sm" data-task="${n}">${did ? "Done for today ✓" : "Mark as done"}</button>
+    <div class="td-dots" aria-label="Program progress">${Array.from({ length: 30 }, (_, i) => `<i class="${(p.done || []).includes(i + 1) ? "on" : i + 1 === n ? "now" : ""}"></i>`).join("")}</div>
+    <button type="button" class="link td-switch">Switch program</button>`;
+}
+
+function score() {
+  const e = get(K.checkins, { entries: [] }).entries || [];
+  const last = e[e.length - 1], next = last ? sod(last.t) + 7 * DAY : Date.now();
+  const due = Date.now() >= next;
+  const pts = e.slice(-8);
+  const spark = pts.length > 1 ? (() => {
+    const W = 240, H = 64, lo = Math.min(...pts.map((x) => x.score)) - 4, hi = Math.max(...pts.map((x) => x.score)) + 4;
+    const xy = pts.map((x, i) => [(i / (pts.length - 1)) * W, H - ((x.score - lo) / (hi - lo || 1)) * H]);
+    return `<svg class="td-spark" viewBox="-4 -6 ${W + 8} ${H + 12}" aria-hidden="true"><polyline points="${xy.map((p) => p.join(",")).join(" ")}"/>${xy.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3"/>`).join("")}</svg>`;
+  })() : "";
+  return `<p class="label">Skin score</p>
+    ${last ? `<p class="td-big">${last.score}<small>${pts.length > 1 ? `${last.score - pts[0].score >= 0 ? "+" : ""}${last.score - pts[0].score} since you started` : "your first reading"}</small></p>${spark}` : `<p class="muted">No score yet. Scan close up in good light to get one.</p>`}
+    <a class="btn ${due ? "btn-ink" : "btn-glass"} btn-sm" href="start.html#scan">${due ? "Do this week's check-in" : `Next check-in ${new Date(next).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`}</a>`;
+}
+
+const lockCard = (h, p) => `<div class="td-lock"><span class="td-lock-ic">${LOCK}</span><b>${esc(h)}</b><p>${esc(p)}</p><a class="btn btn-ink btn-sm" href="pricing.html">See Plus</a></div>`;
+
+function empty() {
+  root.innerHTML = `<div class="td-empty glass">
+    <p class="label">Today</p><h1>Scan first, then come back here.</h1>
+    <p class="muted">Your daily routine, streaks, 30-day programs and progress photos are built from your scan. It takes about a minute and nothing leaves your device.</p>
+    <a class="btn btn-ink" href="start.html">Start my scan</a></div>`;
+}
+
+function wire(open) {
+  root.querySelector("[data-show-barber]")?.addEventListener("click", () => {
+    const b = me.barber, card = document.createElement("article");
+    card.className = "bc-card";
+    card.innerHTML = `<header class="bc-head"><p class="label">Show this to your barber</p><h4>${esc(b.name)}</h4></header><dl class="bc-rows">${[["Sides", b.sides], ["Top", b.top], ["Front", b.front], ["Style it", b.finish]].map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><p class="bc-say"><span>Or just say</span>“${esc(b.say)}”</p>`;
+    showFull(card);
+  });
+  if (!open) return;
+  root.querySelectorAll(".td-check").forEach((b) => b.addEventListener("click", () => {
+    const d = days(), rec = d[dk()] || { am: [], pm: [] }, l = rec[b.dataset.when] || [];
+    rec[b.dataset.when] = l.includes(b.dataset.key) ? l.filter((x) => x !== b.dataset.key) : [...l, b.dataset.key];
+    d[dk()] = rec; put(K.days, d); render();
+  }));
+  root.querySelector(".td-remind")?.addEventListener("click", reminders);
+  root.querySelectorAll("[data-start]").forEach((b) => b.addEventListener("click", () => { put(K.prog, { id: b.dataset.start, start: sod(), done: [] }); render(); }));
+  root.querySelector("[data-task]")?.addEventListener("click", (e) => {
+    const p = get(K.prog, null), n = +e.currentTarget.dataset.task;
+    p.done = (p.done || []).includes(n) ? p.done.filter((x) => x !== n) : [...(p.done || []), n]; put(K.prog, p); render();
+  });
+  root.querySelector(".td-switch")?.addEventListener("click", () => { localStorage.removeItem(K.prog); render(); });
+  photos();
+}
+
+// Two repeating calendar events. Works in Apple, Google and Outlook calendars, no app needed.
+function reminders() {
+  const pad = (n) => String(n).padStart(2, "0"), d = new Date();
+  const ymd = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  const ev = (id, hm, title, desc) => ["BEGIN:VEVENT", `UID:clearsky-${id}-${ymd}@clearsky`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+    `DTSTART:${ymd}T${hm}00`, `DTEND:${ymd}T${hm.slice(0, 2)}${pad(+hm.slice(2) + 5)}00`, "RRULE:FREQ=DAILY", `SUMMARY:${title}`, `DESCRIPTION:${desc}`,
+    "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", `DESCRIPTION:${title}`, "END:VALARM", "END:VEVENT"];
+  const am = steps("am").map((s) => s.step).join(", "), pm = steps("pm").map((s) => s.step).join(", ");
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Clearsky//Routine//EN",
+    ...ev("am", "0730", "Clearsky: morning routine", am), ...ev("pm", "2130", "Clearsky: evening routine", pm), "END:VCALENDAR"].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.download = "clearsky-routine.ics";
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ---------- Progress photos (IndexedDB, this device only) ----------
+const db = () => new Promise((res, rej) => {
+  const r = indexedDB.open("clearsky", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("photos", { keyPath: "id" });
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+const tx = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction("photos", mode); const out = fn(t.objectStore("photos")); t.oncomplete = () => res(out.result ?? out); t.onerror = () => rej(t.error); }); };
+const allPhotos = async () => ((await tx("readonly", (s) => s.getAll())) || []).sort((a, b) => a.at - b.at);
+
+function photosShell() {
+  return `<header class="td-ph-head"><div><p class="label">Progress photos</p><h2>Before and after</h2></div>
+      <label class="btn btn-ink btn-sm">Add today's photo<input type="file" accept="image/*" capture="user" hidden id="phIn"></label></header>
+    <p class="muted td-ph-tip">Same spot, same light, straight on, once a week. Photos stay on this device.</p>
+    <div class="td-compare" id="phCmp" hidden></div>
+    <div class="td-ph-grid" id="phGrid"><p class="muted">No photos yet. Your first one is your "before".</p></div>`;
+}
+
+async function shrink(file) {
+  const img = await createImageBitmap(file);
+  const s = Math.min(1, 900 / Math.max(img.width, img.height));
+  const c = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * s), height: Math.round(img.height * s) });
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
+}
+
+async function photos() {
+  const input = root.querySelector("#phIn"), grid = root.querySelector("#phGrid"), cmp = root.querySelector("#phCmp");
+  if (!grid) return;
+  input.onchange = async () => {
+    const f = input.files[0]; if (!f) return;
+    input.value = "";
+    const blob = await shrink(f);
+    await tx("readwrite", (s) => s.put({ id: Date.now(), at: Date.now(), blob }));
+    photos();
+  };
+  let list = [];
+  try { list = await allPhotos(); } catch { grid.innerHTML = `<p class="muted">Photos can't be saved in this browser (private mode?).</p>`; return; }
+  if (!list.length) return;
+  const urls = list.map((p) => URL.createObjectURL(p.blob));
+  const fmt = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  grid.innerHTML = list.map((p, i) => `<figure><img src="${urls[i]}" alt="Progress photo ${fmt(p.at)}"><figcaption>${fmt(p.at)}${i === 0 ? " · before" : ""}<button type="button" data-del="${p.id}" aria-label="Delete photo">×</button></figcaption></figure>`).join("");
+  grid.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => { await tx("readwrite", (s) => s.delete(+b.dataset.del)); photos(); });
+  if (list.length < 2) { cmp.hidden = true; return; }
+  cmp.hidden = false;
+  const a = list[0], b = list[list.length - 1];
+  cmp.innerHTML = `<div class="td-cmp-frame"><img src="${urls[list.length - 1]}" alt=""><img class="top" src="${urls[0]}" alt=""><span class="td-cmp-l">${fmt(a.at)}</span><span class="td-cmp-r">${fmt(b.at)}</span><i class="td-cmp-bar"></i></div>
+    <input type="range" min="0" max="100" value="50" aria-label="Compare before and after" class="td-cmp-range">`;
+  const frame = cmp.querySelector(".td-cmp-frame"), set = (v) => frame.style.setProperty("--x", v + "%");
+  cmp.querySelector("input").oninput = (e) => set(e.target.value); set(50);
+}
+
+// ---------- Boot ----------
+render();
+if (accountsOn()) { mountNavAccount(); onAuth(render); initAuth().then(render); }

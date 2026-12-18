@@ -10,6 +10,9 @@ import { initAuth, mountNavAccount, onAuth } from "./auth.js";
 import { gate, scramble, premium } from "./lock.js";
 import { drawOverlay, addChips, clearOverlay, addHairTint } from "./stageoverlay.js";
 import { SPARSE, CONT } from "./meshdata.js";
+import { renderBarber } from "./barber.js";
+import { saveSnapshot } from "./snapshot.js";
+import { CONFIG } from "./config.js";
 import { analyzeHair, maskImage, SEG_MODEL, LENGTHS, TEXTURES } from "./hair.js";
 
 const $ = (id) => document.getElementById(id);
@@ -413,7 +416,11 @@ function renderRecommendations(r) {
   renumber();
   try { renderPlan($("plan"), rep.regimen); renderShop($("shop"), rep.regimen); } catch (e) { console.error(e); }
   try { renderEssentials(document.querySelector(".principles"), r, rep); } catch (e) { console.error(e); }
-  try { if (r.source) initAiHair($("aiHair"), r.source.img, rep, r.source.lm, r, stylePref); } catch (e) { console.error(e); }
+  const aiBlock = $("aiHair").closest(".block");
+  aiBlock.hidden = !CONFIG.hairAiEndpoint; // the AI preview only shows once it's actually set up
+  try { if (r.source && CONFIG.hairAiEndpoint) initAiHair($("aiHair"), r.source.img, rep, r.source.lm, r, stylePref); } catch (e) { console.error(e); }
+  try { renderBarber($("barber"), rep, r); } catch (e) { console.error(e); }
+  saveSnapshot(r, rep);
   $("shapeName").textContent = rep.shape.name;
   $("shapePath").setAttribute("d", rep.shape.path);
   $("summary").textContent = rep.summary;
@@ -437,8 +444,8 @@ function renderRecommendations(r) {
   const main = secs.filter((s) => s.title === "Hair");
   const more = secs.filter((s) => s.title !== "Hair" && s.title !== "Frames");
   // Glasses are only suggested to Premium users who ask for them; most people don't wear any.
-  const glasses = premium() && frames ? group({ ...frames, title: "Glasses", lead: "Frames sized to your face" })
-    : `<a class="glasses-ask" href="pricing.html" target="_blank" rel="noopener"><span>Wear glasses?</span><small>Get frames sized and shaped for your face with Premium</small><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg></a>`;
+  const glasses = frames ? group({ ...frames, title: "Glasses", lead: "If you wear them: frames sized to your face" })
+    : "";
   $("recs").innerHTML = main.map(group).join("") + glasses + (more.length ? `
     <details class="more-drop">
       <summary><span>More recommendations</span><small>${more.map((s) => s.title).join(", ")}</small><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>

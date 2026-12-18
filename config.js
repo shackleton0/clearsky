@@ -11,18 +11,16 @@ export const CONFIG = {
 
   // Premium plans shown on pricing.html. Visitors in Canada (by device time zone) see CAD; everyone else sees USD. Same numbers in both.
   // Make a separate Stripe Payment Link per currency and paste each into its url. Empty url = "Launching soon".
+  // One plan, two ways to pay. Only list features that work today.
   plans: [
-    { id: "plus", name: "Plus", per: "/ month", note: "Track and keep your results",
+    { id: "plus", name: "Plus monthly", per: "/ month", cycle: "monthly", note: "Stay on track, see your progress",
       prices: { CA: { price: "CA$4.99", url: "" }, US: { price: "US$4.99", url: "" } },
-      features: ["Your full report: every cut ranked, every measurement", "Full colour palette, metals and contrast", "Glasses frames sized to your face", "Weekly check-in plan that adapts to how your scores move", "Your full skin score trend"] },
-    { id: "pro", name: "Pro", per: "/ month", note: "See the changes before you make them", badge: "Most popular",
-      prices: { CA: { price: "CA$9.99", url: "" }, US: { price: "US$9.99", url: "" } },
-      features: ["Everything in Plus", "20 AI haircut previews a month", "Try any cut ranked for you", "Hair colour previews", "Beard and brow shape previews", "Glasses try-on previews"] },
-    { id: "elite", name: "Elite", per: "/ month", note: "For people who want it all",
-      prices: { CA: { price: "CA$19.99", url: "" }, US: { price: "US$19.99", url: "" } },
-      features: ["Everything in Pro", "Unlimited AI previews", "Routine updated every month as your skin changes", "Before-and-after progress reel", "Priority generation", "Early access to new features"] },
+      features: ["Today: tick off your routine and build streaks", "Daily reminders in your phone's calendar", "Three 30-day programs: clear skin, sharp habits, grow into your cut", "Progress photos with a before-and-after slider, kept on your phone", "Weekly skin check-ins with your score trend and a plan that adapts"] },
+    { id: "plus-year", name: "Plus yearly", per: "/ year", cycle: "yearly", note: "Same as monthly, half the price", badge: "Save 50%",
+      prices: { CA: { price: "CA$29.99", url: "" }, US: { price: "US$29.99", url: "" } },
+      features: ["Today: tick off your routine and build streaks", "Daily reminders in your phone's calendar", "Three 30-day programs: clear skin, sharp habits, grow into your cut", "Progress photos with a before-and-after slider, kept on your phone", "Weekly skin check-ins with your score trend and a plan that adapts"] },
   ],
-  premiumPrice: { CA: "from CA$4.99/month", US: "from US$4.99/month" },
+  premiumPrice: { CA: "CA$4.99/month", US: "US$4.99/month" },
   // Testing only: true shows the unlocked AI preview to everyone. Real unlocks need server-side checks.
   premiumPreview: false,
 

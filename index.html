@@ -30,10 +30,10 @@
   <header class="nav" id="nav">
     <a href="#top" class="wordmark" aria-label="Clearsky">clear<span>sky</span></a>
     <nav>
-      <a href="#method">Method</a>
-      <a href="process.html">Process</a>
-      <a href="#studio">Analysis</a>
-      <a href="#principles">Principles</a>
+      <a href="#method">How it works</a>
+      <a href="start.html">Scan</a>
+      <a href="today.html">Today</a>
+      <a href="pricing.html">Plus</a>
     </nav>
     <button class="nav-menu" type="button" aria-label="Open menu" aria-expanded="false"><i></i><i></i></button>
     <a href="start.html" class="btn btn-ink btn-sm">Begin</a>
@@ -43,11 +43,11 @@
     <!-- HERO -->
     <section class="hero">
       <div class="hero-copy">
-        <h1 class="split"><span class="line"><span>Your face,</span></span><span class="line"><span><em>read with precision.</em></span></span></h1>
-        <p class="lede reveal" style="--d:.25s">Fourteen measurements of geometry and proportion. A skin and colour reading taken from the pixels themselves. Millimetre sizing calibrated to your iris. Every recommendation is ranked for one face only: yours.</p>
+        <h1 class="split"><span class="line"><span>Know what works</span></span><span class="line"><span><em>for your face.</em></span></span></h1>
+        <p class="lede reveal" style="--d:.25s">One photo tells you the haircut that suits your face shape, the skincare routine your skin actually needs, and exactly what to say to your barber. Free, private, and done in about a minute.</p>
         <div class="hero-actions reveal" style="--d:.35s">
           <a href="start.html" class="btn btn-ink btn-arrow">Begin your analysis <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-          <a href="#method" class="btn btn-glass">The method</a>
+          <a href="#method" class="btn btn-glass">How it works</a>
         </div>
         <dl class="hero-stats glass reveal" style="--d:.45s">
           <div><dt data-count="478">478</dt><dd>Landmarks</dd></div>
@@ -88,32 +88,46 @@
 
     <section id="method" class="section">
       <header class="section-head reveal">
-        <p class="label">01 · Method</p>
-        <h2>Four readings,<br /><em>one composed plan.</em></h2>
+        <p class="label">01 · How it works</p>
+        <h2>Four readings,<br /><em>one clear plan.</em></h2>
         <p class="method-model">Every reading is made by <b>Stratus</b>, Clearsky's analysis model. It runs entirely in your browser, so your face never leaves your device.</p>
       </header>
       <div class="method">
         <article class="glass card reveal">
           <span class="numeral">I</span>
-          <h3>Geometry</h3>
-          <p>Your portrait is levelled and normalised. Then 478 landmarks resolve face shape, thirds, canthal tilt, width-to-height and jaw contour.</p>
+          <h3>Face shape</h3>
+          <p>478 points map your face shape and proportions. That's what decides which haircuts and glasses suit you.</p>
         </article>
         <article class="glass card reveal">
           <span class="numeral">II</span>
           <h3>Skin</h3>
-          <p>Sampled in CIELAB colour space to read redness, texture, T-zone shine and under-eye contrast.</p>
+          <p>Redness, shine, texture and dark circles, read from the photo. Only when it's sharp enough to trust, so you never get a made-up number.</p>
         </article>
         <article class="glass card reveal">
           <span class="numeral">III</span>
           <h3>Colour</h3>
-          <p>Skin undertone, hair, iris and lip colour, and their contrast. Together they set your palette, metals and frame tones.</p>
+          <p>Your skin undertone plus hair and eye colour. Together they decide which colours make you look healthier when you wear them.</p>
         </article>
         <article class="glass card reveal">
           <span class="numeral">IV</span>
           <h3>Scale</h3>
-          <p>The iris is a near-constant 11.7 mm. Using it as a ruler gives your pupillary distance and face width in millimetres.</p>
+          <p>Your iris is about 11.7 mm in almost everyone, so we use it as a ruler to measure your face in real millimetres.</p>
         </article>
       </div>
+    </section>
+
+    <!-- WHAT YOU GET -->
+    <section id="get" class="section">
+      <header class="section-head reveal">
+        <p class="label">Free · no account needed</p>
+        <h2>Everything from your scan<br /><em>is yours to keep.</em></h2>
+      </header>
+      <div class="get">
+        <article class="glass card reveal"><span class="numeral">01</span><h3>Your routine</h3><p>A morning and evening skincare routine built for your skin, with the exact products and when to start each one.</p></article>
+        <article class="glass card reveal"><span class="numeral">02</span><h3>Your best cut</h3><p>37 cuts ranked against your face shape and hair type, with the reason each one works for you.</p></article>
+        <article class="glass card reveal"><span class="numeral">03</span><h3>Your barber card</h3><p>Exactly what to ask for: sides, top, front and how to style it. Show it at the chair.</p></article>
+      </div>
+      <a class="get-plus glass reveal" href="pricing.html"><span><b>Want help sticking to it?</b><small>Plus adds a daily checklist with streaks, 30-day programs and before-and-after photos.</small></span><em>See Plus</em><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg></a>
     </section>
 
     <!-- STUDIO -->
@@ -140,7 +154,7 @@
         </div>
 
         <div class="studio-copy">
-          <p class="label">02 · Analysis</p>
+          <p class="label">02 · Scan</p>
           <h2 class="studio-title">Take your photo</h2>
           <ol class="studio-steps">
             <li><span>1</span>Face a window</li>
@@ -179,7 +193,7 @@
       <header class="report-head">
         <div>
           <p class="label" id="reportMeta">Report</p>
-          <h2>Your analysis.</h2>
+          <h2>Your results.</h2>
         </div>
         <div class="report-tools">
           <span class="confidence glass" id="confidence"></span>
@@ -204,23 +218,24 @@
         </div>
       </div>
 
+      <a class="to-today glass" href="today.html"><span class="label">Next step</span><span><b>Start your plan in Today</b><small>Tick off tonight's routine, pick a 30-day program and take your "before" photo. Free for 7 days.</small></span><em>Open Today</em></a>
       <div class="block glass checkin-block">
-        <header class="block-head"><p class="numeral-sm">I</p><h3>Check-in</h3><p class="muted">Your skin score, what's holding it back, and the one step to take this week. Scan again in 7 days to see what moved.</p></header>
+        <header class="block-head"><p class="numeral-sm">I</p><h3>Your skin score</h3><p class="muted">Where your skin is now, what's holding it back, and one thing to do this week. Scan again in 7 days to see it move.</p></header>
         <div class="checkin" id="checkin"></div>
       </div>
 
       <div class="block glass">
-        <header class="block-head"><p class="numeral-sm">I</p><h3>Priorities</h3><p class="muted">Your three highest-impact changes, ranked by how far each reading sits from its reference.</p></header>
+        <header class="block-head"><p class="numeral-sm">I</p><h3>Do these first</h3><p class="muted">The three changes that will make the biggest difference for you.</p></header>
         <ol class="priorities" id="priorities"></ol>
       </div>
 
       <div class="block glass">
-        <header class="block-head"><p class="numeral-sm">II</p><h3>Your plan</h3><p class="muted">What to use, when to start it, and what it will fix.</p></header>
+        <header class="block-head"><p class="numeral-sm">II</p><h3>Your routine</h3><p class="muted">What to use morning and night, and when to add each step. Start with the basics, add the rest later.</p></header>
         <div class="plan" id="plan"></div>
       </div>
 
       <div class="block glass">
-        <header class="block-head"><p class="numeral-sm">III</p><h3>Products</h3><p class="muted">One product for each step of your plan, all sold in Canada.</p></header>
+        <header class="block-head"><p class="numeral-sm">III</p><h3>What to buy</h3><p class="muted">One product for each step, all easy to find in Canada.</p></header>
         <div class="shop" id="shop"></div>
       </div>
 
@@ -234,8 +249,12 @@
         <div class="ai" id="aiHair"></div>
       </div>
 
+      <div class="block glass barber-block" hidden>
+        <header class="block-head"><p class="numeral-sm"></p><h3>Your barber card</h3><p class="muted">Exactly what to ask for, so you walk out with the cut that was ranked for you.</p></header>
+        <div class="barber" id="barber"></div>
+      </div>
       <div class="block glass">
-        <header class="block-head"><p class="numeral-sm">V</p><h3>Colour</h3><p class="muted">Sampled from your portrait. Daylight gives the truest reading.</p></header>
+        <header class="block-head"><p class="numeral-sm">V</p><h3>Your colours</h3><p class="muted">Colours that suit your skin, for the clothes you wear near your face.</p></header>
         <div class="colour">
           <div class="swatches" id="swatches"></div>
           <p class="label">Your palette</p>
@@ -245,7 +264,7 @@
       </div>
 
       <div class="block glass">
-        <header class="block-head"><p class="numeral-sm">VI</p><h3>Measurements</h3><p class="muted">Fourteen readings of your face's geometry and proportion.</p></header>
+        <header class="block-head"><p class="numeral-sm">VI</p><h3>Your measurements</h3><p class="muted">The numbers behind your results, for the curious. Typical ranges are averages, not goals.</p></header>
         <div class="measure-body">
         <div class="mkeys" id="measureKeys"></div>
         <details class="measure-drop">
@@ -257,12 +276,12 @@
       </div>
 
       <div class="block glass">
-        <header class="block-head"><p class="numeral-sm">VII</p><h3>Skin</h3><p class="muted">Indicative only. Lighting and camera processing affect these values.</p></header>
+        <header class="block-head"><p class="numeral-sm">VII</p><h3>Skin details</h3><p class="muted">Rough readings. Lighting and your camera change them a little.</p></header>
         <div class="skin" id="skinGrid"></div>
       </div>
 
       <div class="block glass">
-        <header class="block-head"><p class="numeral-sm">VIII</p><h3>Recommendations</h3><p class="muted">Ranked for your face. Each line shows the measurement that selected it.</p></header>
+        <header class="block-head"><p class="numeral-sm">VIII</p><h3>More tips</h3><p class="muted">Haircuts, glasses and habits, ranked for your face, with the reason for each.</p></header>
         <div class="recs" id="recs"></div>
       </div>
     </section>
@@ -270,20 +289,20 @@
     <!-- PRINCIPLES -->
     <section id="principles" class="section">
       <header class="section-head reveal">
-        <p class="label">03 · Principles</p>
-        <h2>What genuinely<br /><em>makes the difference.</em></h2>
+        <p class="label">03 · The basics</p>
+        <h2>What actually<br /><em>makes a difference.</em></h2>
       </header>
       <div class="principles">
-        <article class="glass card reveal"><span>01</span><h3>Sun protection</h3><p>Daily broad-spectrum SPF prevents most visible ageing. Nothing else in skincare comes close.</p></article>
-        <article class="glass card reveal"><span>02</span><h3>Body composition</h3><p>Lower body fat reveals jaw and cheekbone structure more than any product can.</p></article>
-        <article class="glass card reveal"><span>03</span><h3>Sleep</h3><p>A consistent seven to nine hours reduces puffiness and evens skin tone.</p></article>
-        <article class="glass card reveal"><span>04</span><h3>The right cut</h3><p>A cut matched to your proportions is the fastest visible change, every four to six weeks.</p></article>
-        <article class="glass card reveal"><span>05</span><h3>Fit</h3><p>Tailored, well-fitting clothes outperform expensive ones. Fit is the real luxury.</p></article>
+        <article class="glass card reveal"><span>01</span><h3>Sunscreen</h3><p>SPF every morning stops spots, marks and early ageing better than any other product. Even when it's cloudy.</p></article>
+        <article class="glass card reveal"><span>02</span><h3>Move every day</h3><p>Sport, the gym or a long walk. You sleep better, stand taller and have more energy, and it shows in your face.</p></article>
+        <article class="glass card reveal"><span>03</span><h3>Sleep</h3><p>Seven to nine hours, same time each night. Short sleep shows up as dark circles and dull skin within days.</p></article>
+        <article class="glass card reveal"><span>04</span><h3>The right cut</h3><p>A cut that suits your face shape is the fastest visible change there is. Touch it up every four to six weeks.</p></article>
+        <article class="glass card reveal"><span>05</span><h3>Fit</h3><p>Clothes that fit beat clothes that cost more. Lose anything baggy or too tight.</p></article>
       </div>
     </section>
 
     <section class="section closing">
-      <p class="reveal">Clearsky describes proportion and colour to tailor advice. It is not a verdict on your worth. If worry about your appearance has become constant, talking to a doctor or counsellor is a sign of strength.</p>
+      <p class="reveal">Clearsky measures your face to give you practical advice. It isn't a rating, and it says nothing about your worth. Everyone's face is different, and that's the point. If worrying about how you look is taking over, talking to someone you trust, a doctor or a counsellor really helps.</p>
     </section>
   </main>
 

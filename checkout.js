@@ -55,7 +55,7 @@ function render() {
       <section class="co-pay glass">
         <h3>Order summary</h3>
         <dl class="co-lines">
-          <div><dt>${esc(plan.name)} plan, monthly</dt><dd>${esc(plan.price)}</dd></div>
+          <div><dt>Clearsky ${esc(plan.name)}</dt><dd>${esc(plan.price)}</dd></div>
           <div class="co-total"><dt>Due today</dt><dd>${esc(plan.price)}</dd></div>
         </dl>
 
@@ -69,7 +69,7 @@ function render() {
         </form>
 
         <button type="button" class="btn btn-ink btn-block" id="coPay" ${paid ? "" : "disabled"}>${lock}${paid ? `Continue to payment` : "Card payments coming soon"}</button>
-        <p class="co-fine">${paid ? `Secure payment by Stripe. Billed monthly in ${region() === "US" ? "US" : "Canadian"} dollars. Cancel anytime.` : "Card payments aren't open yet. Have a discount code? Apply it above to unlock your plan now."}</p>
+        <p class="co-fine">${paid ? `Secure payment by Stripe. Billed ${plan.cycle || "monthly"} in ${region() === "US" ? "US" : "Canadian"} dollars. Cancel anytime. Under 18? Ask a parent before you subscribe.` : "Card payments aren't open yet. Have a discount code? Apply it above to unlock your plan now."}</p>
         <p class="co-who">Signed in as <b>${esc(u.email)}</b> · <a href="pricing.html">Back to plans</a></p>
       </section>
     </div>`;

@@ -64,6 +64,7 @@ const HAIR = [
   { name: "Long braids or twists", g: "f", height: 0, width: -0.2, fringe: -0.3, soft: 0.5, asym: 0, len: 5, tx: [-0.5, 0, 0.5, 1] },
   { name: "Old-Hollywood side-parted waves", g: "f", height: 0.2, width: 0.4, fringe: 0.2, soft: 1.1, asym: 1, len: 4, classic: true, tx: [0.5, 1, 0, -0.5] },
 ];
+export { HAIR };
 const LEN_BAND = (len) => (len <= 1 ? "short" : len <= 3 ? "mid" : "long");
 
 const FRAMES = [
@@ -360,11 +361,11 @@ export function buildReport(r, pref) {
   // ----- Lifestyle: only what the data supports -----
   const life = [];
   if (dark) life.push(item("Hold a fixed 7–9 hour sleep window", `Your under-eye reads ${f(s.underEye, 1)} ΔL* darker than the cheek.`));
-  if (g.jawAngle > 138) life.push(item("Strength training 3×/week and a modest calorie deficit", `Jaw contour ${f(g.jawAngle, 0)}°. Lower body fat is the most effective way to sharpen it.`));
+  life.push(item("Train or play a sport three times a week", "Better posture, deeper sleep and more energy all show in your face. Pick something you actually enjoy so you keep doing it."));
   if (redM) life.push(item("Cut back on alcohol, very hot showers and spicy food", `They all raise facial redness (a* ${f(s.redness, 1)}).`));
   if (oily) life.push(item("Change pillowcases twice a week and keep your phone screen clean", `Reduces oil transfer at ${f(s.shine, 1)}% shine.`));
   if (g.symmetry < 88) life.push(item("Alternate which side you sleep on, and chew on both sides", `Symmetry ${f(g.symmetry, 1)}. Habitual one-sided pressure can add to asymmetry over time.`));
-  if (!life.length) life.push(item("Maintain your current habits", `Skin, under-eye and jaw readings are all within range. Daily SPF protects that.`));
+  if (life.length < 2) life.push(item("Keep your current habits", `Skin, under-eye and jaw readings are all within range. Daily SPF protects that.`));
 
   // ----- Always present: the best hair choice -----
   cand.push({ score: 0.45 + Math.abs(N.height) * 0.2 + Math.abs(N.fringe) * 0.2, title: "Your best cut", text: `${hairRank[0].o.name}. ${cap(hairRank[0].reasons[0] || "It fits your proportions")}.` });
