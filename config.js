@@ -14,10 +14,10 @@ export const CONFIG = {
   plans: [
     { id: "plus", name: "Plus", per: "/ month", note: "Track and keep your results",
       prices: { CA: { price: "CA$4.99", url: "" }, US: { price: "US$4.99", url: "" } },
-      features: ["Your full report: all 22 cuts ranked, every measurement", "Full colour palette, metals and contrast", "Glasses frames sized to your face", "Weekly check-in plan that adapts to how your scores move", "Your full skin score trend"] },
+      features: ["Your full report: every cut ranked, every measurement", "Full colour palette, metals and contrast", "Glasses frames sized to your face", "Weekly check-in plan that adapts to how your scores move", "Your full skin score trend"] },
     { id: "pro", name: "Pro", per: "/ month", note: "See the changes before you make them", badge: "Most popular",
       prices: { CA: { price: "CA$9.99", url: "" }, US: { price: "US$9.99", url: "" } },
-      features: ["Everything in Plus", "20 AI haircut previews a month", "Try any of the 42 cuts ranked for you", "Hair colour previews", "Beard and brow shape previews", "Glasses try-on previews"] },
+      features: ["Everything in Plus", "20 AI haircut previews a month", "Try any cut ranked for you", "Hair colour previews", "Beard and brow shape previews", "Glasses try-on previews"] },
     { id: "elite", name: "Elite", per: "/ month", note: "For people who want it all",
       prices: { CA: { price: "CA$19.99", url: "" }, US: { price: "US$19.99", url: "" } },
       features: ["Everything in Pro", "Unlimited AI previews", "Routine updated every month as your skin changes", "Before-and-after progress reel", "Priority generation", "Early access to new features"] },

@@ -261,7 +261,7 @@ async function run(img, oval = null, preset = null) {
   if (!landmarker) return setStatus("The model is still loading. One moment.", true);
   stage.classList.add("scanning");
   const deep = scanMode === "deep";
-  const steps = ["Resolving 478 landmarks…", "Levelling and normalising the portrait…", ...(deep ? ["Mapping your hair, pixel by pixel…", "Reading hair length, texture and hairline…"] : []), "Reading skin in CIELAB space…", "Sampling hair, iris and lip colour…", "Calibrating scale to the iris…", "Ranking 42 styles against your face…"];
+  const steps = ["Resolving 478 landmarks…", "Levelling and normalising the portrait…", ...(deep ? ["Mapping your hair, pixel by pixel…", "Reading hair length, texture and hairline…"] : []), "Reading skin in CIELAB space…", "Sampling hair, iris and lip colour…", "Calibrating scale to the iris…", "Ranking every cut against your face…"];
 
   setStatus(steps[0]); setProgress(12);
   await wait(500);
@@ -288,7 +288,8 @@ async function run(img, oval = null, preset = null) {
   if (deep) {
     setStatus("Loading the hair model…");
     try { hairMask = await segmentHair(img); if (hairMask) hair = analyzeHair(img, lm, hairMask); } catch (e) { console.error(e); }
-    if (hairMask) { try { addHairTint(stage, maskImage(hairMask)); } catch (e) { console.error(e); } }
+    // Tint only this person's hair (other people's hair in the photo is ignored)
+    if (hairMask) { try { addHairTint(stage, maskImage(hair?.mask || hairMask)); } catch (e) { console.error(e); } }
   }
   for (let i = 1; i < steps.length; i++) { setStatus(steps[i]); setProgress(12 + i * (84 / steps.length)); await wait(420); }
 

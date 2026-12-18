@@ -10,15 +10,19 @@ export const TEXTURES = ["Straight", "Wavy", "Curly", "Coily"];
 // mask: { data: Uint8Array of categories, width, height } at any size; lm: normalised landmarks.
 export function analyzeHair(img, lm, mask) {
   const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
-  const mw = mask.width, mh = mask.height, M = mask.data;
+  const P = (i) => ({ x: lm[i].x * W, y: lm[i].y * H });
+  const L = P(234), R = P(454), top = P(10), chin = P(152), brow = P(9), nose = P(2);
+  const fw = Math.hypot(R.x - L.x, R.y - L.y), cx = (L.x + R.x) / 2;
+
+  // Keep only the hair attached to THIS face. Anyone else's hair in the photo (people behind,
+  // posters, pets) is a separate blob and is dropped before anything is measured.
+  const own = ownHair(mask, { W, H, L, R, top, brow, chin, fw, cx, lm });
+  const mw = own.width, mh = own.height, M = own.data;
   const at = (x, y) => { // category at image pixel
     const mx = Math.min(mw - 1, Math.max(0, Math.round((x / W) * (mw - 1))));
     const my = Math.min(mh - 1, Math.max(0, Math.round((y / H) * (mh - 1))));
     return M[my * mw + mx];
   };
-  const P = (i) => ({ x: lm[i].x * W, y: lm[i].y * H });
-  const L = P(234), R = P(454), top = P(10), chin = P(152), brow = P(9), nose = P(2);
-  const fw = Math.hypot(R.x - L.x, R.y - L.y), cx = (L.x + R.x) / 2;
   const step = Math.max(1, fw / 140);
 
   // Hair pixel count and bounding extent
@@ -32,7 +36,7 @@ export function analyzeHair(img, lm, mask) {
     }
   }
   const hairArea = hairPx * step * step / (fw * fw);
-  if (hairArea < 0.04) return { none: true };
+  if (hairArea < 0.04) return { none: true, mask: own };
 
   // Real hairline: scan up the midline band from the forehead until hair takes over
   let hairline = null;
@@ -69,11 +73,67 @@ export function analyzeHair(img, lm, mask) {
   const texture = readTexture(img, at, cx, top.y, fw);
 
   return {
-    none: false, len, length: LENGTHS[len], tied: len <= 1 && volume > 1.05,
+    mask: own, none: false, len, length: LENGTHS[len], tied: len <= 1 && volume > 1.05,
     texture: texture.label, textureIdx: TEXTURES.indexOf(texture.label), coherence: texture.coherence,
     hairline, thirds, foreheadPct: thirds ? thirds[0] * 100 : null,
     volume, receding, templeCover, area: hairArea,
   };
+}
+
+// Connected-component filter on a coarse grid (about 1/40 of the face width per cell).
+// Seeds: hair cells on the scalp just above this face and at its temples. Grows through
+// neighbouring hair cells (8-connected), never into the area of another face.
+export function ownHair(mask, { W, H, L, R, top, brow, chin, fw, cx }) {
+  const mw = mask.width, mh = mask.height, M = mask.data;
+  const sx = mw / W, sy = mh / H;
+  const cell = Math.max(1, Math.round((fw * sx) / 40));
+  const gx0 = Math.max(0, Math.floor((cx - fw * 1.8) * sx / cell)), gx1 = Math.min(Math.ceil(mw / cell) - 1, Math.ceil((cx + fw * 1.8) * sx / cell));
+  const gy0 = Math.max(0, Math.floor((top.y - fw * 1.4) * sy / cell)), gy1 = Math.min(Math.ceil(mh / cell) - 1, Math.ceil((chin.y + fw * 3) * sy / cell));
+  const GW = gx1 - gx0 + 1, GH = gy1 - gy0 + 1;
+  if (GW < 2 || GH < 2) return { ...mask, data: new Uint8Array(M.length) };
+  // Cell is "hair" if at least a third of its pixels are hair
+  const isHair = new Uint8Array(GW * GH);
+  for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {
+    const x0 = (gx0 + gx) * cell, y0 = (gy0 + gy) * cell;
+    let n = 0, h = 0;
+    for (let y = y0; y < Math.min(mh, y0 + cell); y++) for (let x = x0; x < Math.min(mw, x0 + cell); x++) { n++; if (M[y * mw + x] === 1) h++; }
+    // Even big curls or an afro stay within ~0.8 face widths of the face's sides above the chin;
+    // long hair can spread a little wider on the shoulders. Anything further out isn't this person's.
+    const px = (x0 + cell / 2) / sx, py = (y0 + cell / 2) / sy;
+    const reach = py < chin.y ? fw * 0.8 : fw * 1.1;
+    const inside = px > L.x - reach && px < R.x + reach && py > top.y - fw * 1.1;
+    isHair[gy * GW + gx] = inside && n && h / n >= 0.34 ? 1 : 0;
+  }
+  const g = (x, y) => [Math.floor(x * sx / cell) - gx0, Math.floor(y * sy / cell) - gy0];
+  // Seeds: scalp band above the forehead and the temple strips beside the face
+  const seeds = [];
+  const addRect = (x0, y0, x1, y1) => {
+    const [a, b] = g(x0, y0), [c, d] = g(x1, y1);
+    for (let y = Math.max(0, b); y <= Math.min(GH - 1, d); y++) for (let x = Math.max(0, a); x <= Math.min(GW - 1, c); x++) if (isHair[y * GW + x]) seeds.push(y * GW + x);
+  };
+  addRect(L.x + fw * 0.1, top.y - fw * 0.55, R.x - fw * 0.1, brow.y - fw * 0.05);
+  addRect(L.x - fw * 0.22, top.y, L.x + fw * 0.08, brow.y + fw * 0.15);
+  addRect(R.x - fw * 0.08, top.y, R.x + fw * 0.22, brow.y + fw * 0.15);
+  const keep = new Uint8Array(GW * GH);
+  const q = new Int32Array(GW * GH); let qh = 0, qt = 0;
+  for (const s of seeds) if (!keep[s]) { keep[s] = 1; q[qt++] = s; }
+  while (qh < qt) {
+    const i = q[qh++], x = i % GW, y = (i / GW) | 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= GW || ny >= GH) continue;
+      const j = ny * GW + nx;
+      if (!keep[j] && isHair[j]) { keep[j] = 1; q[qt++] = j; }
+    }
+  }
+  // Rebuild a full-resolution mask: hair (1) only where it belongs to this person, otherwise background (0)
+  const out = new Uint8Array(M.length);
+  for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {
+    if (!keep[gy * GW + gx]) continue;
+    const x0 = (gx0 + gx) * cell, y0 = (gy0 + gy) * cell;
+    for (let y = y0; y < Math.min(mh, y0 + cell); y++) for (let x = x0; x < Math.min(mw, x0 + cell); x++) if (M[y * mw + x] === 1) out[y * mw + x] = 1;
+  }
+  return { data: out, width: mw, height: mh };
 }
 
 // Strand direction coherence inside the hair mask (structure tensor). Straight hair runs in one
