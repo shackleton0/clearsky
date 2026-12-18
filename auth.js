@@ -153,10 +153,11 @@ export function mountNavAccount() {
   if (!nav || nav.querySelector(".acct")) return;
   const box = document.createElement("div"), end = document.createElement("div"), btn = nav.querySelector(":scope > .btn");
   box.className = "acct"; end.className = "nav-end";
-  if (btn) { nav.insertBefore(end, btn); end.append(box, btn); } else nav.append(end), end.append(box);
+  if (btn) { nav.insertBefore(end, btn); end.append(btn, box); } else nav.append(end), end.append(box);
   const draw = () => {
     if (!user) { box.innerHTML = `<a class="acct-in" href="account.html">Sign in</a>`; return; }
-    box.innerHTML = `<details class="acct-menu"><summary aria-label="Account menu">${avatarHTML()}</summary>
+    const first = displayName().split(/[\s.]+/)[0];
+    box.innerHTML = `<details class="acct-menu"><summary aria-label="Account menu">${avatarHTML()}<span class="acct-name"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="acct-pop" role="menu">
         <div class="acct-who">${avatarHTML(user, "lg")}<div><b></b><small></small></div></div>
         <span class="plan-pill ${plan === "free" ? "" : "on"}">${planLabel()} plan</span>
@@ -166,6 +167,7 @@ export function mountNavAccount() {
           <button type="button" class="acct-out" role="menuitem">${icon.out}Sign out</button>
         </div>
       </div></details>`;
+    box.querySelector(".acct-name").textContent = first.charAt(0).toUpperCase() + first.slice(1);
     box.querySelector(".acct-who b").textContent = displayName();
     box.querySelector(".acct-who small").textContent = user.email || "";
     box.querySelector(".acct-out").onclick = async () => { await signOut(); if (/account\.html/.test(location.pathname)) location.reload(); };

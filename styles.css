@@ -1089,3 +1089,64 @@ body.ringlight .cam-hint { background: rgba(10,20,34,.55); }
 .legal h3 { font-size: 1.3rem; font-weight: 400; margin: 2rem 0 .5rem; }
 .legal p { color: var(--ink-2); line-height: 1.65; }
 .legal a { color: #3f7fc4; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Account chip (top right) ---------- */
+.acct-menu summary { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 999px; background: #fff; border: 1px solid rgba(12,26,44,.07); box-shadow: 0 1px 2px rgba(12,26,44,.04), 0 6px 16px -10px rgba(12,26,44,.18); transition: box-shadow .2s, border-color .2s; }
+.acct-menu summary:hover, .acct-menu[open] summary { border-color: rgba(79,127,174,.3); box-shadow: 0 1px 2px rgba(12,26,44,.04), 0 10px 22px -12px rgba(40,80,130,.3); }
+.acct-menu summary:hover .avatar, .acct-menu[open] summary .avatar { box-shadow: none; }
+.acct-menu summary .avatar { width: 32px; height: 32px; font-size: .85rem; }
+.acct-name { font-size: .88rem; font-weight: 500; color: var(--ink); max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chev { width: 14px; height: 14px; fill: none; stroke: var(--ink-3); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s var(--out); }
+.acct-menu[open] .chev { transform: rotate(180deg); }
+.acct-in { padding: 10px 18px; border-radius: 999px; border: 1px solid rgba(12,26,44,.1); background: #fff; }
+.acct-in:hover { border-color: rgba(79,127,174,.35); }
+@media (max-width: 760px) { .acct-name, .chev { display: none; } .acct-menu summary { padding: 3px; } .nav-end { gap: 8px; } }
+
+/* ---------- Sign in / sign up ---------- */
+.auth-shell { display: grid; grid-template-columns: 1.05fr 1fr; overflow: hidden; padding: 0; min-height: 640px; border-radius: 34px; }
+.auth-shell.narrow { grid-template-columns: 1fr 1fr; }
+.auth-show { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 30px; padding: 40px clamp(28px, 4vw, 52px); color: #fff; overflow: hidden;
+  background: radial-gradient(120% 80% at 0% 0%, #8fc0ee 0%, transparent 60%), radial-gradient(90% 70% at 100% 100%, #2f6aa6 0%, transparent 70%), linear-gradient(160deg, #5b97d8 0%, #3f7fc4 55%, #2a5d96 100%); }
+.auth-show::before { content: ""; position: absolute; width: 520px; height: 520px; right: -200px; top: -160px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); box-shadow: 0 0 0 60px rgba(255,255,255,.04), 0 0 0 120px rgba(255,255,255,.03); }
+.wordmark.light { color: #fff; }
+.wordmark.light span { color: #d4e7fa; }
+.show-mid { position: relative; }
+.auth-show h1 { font-size: clamp(2rem, 3.2vw, 2.8rem); font-weight: 300; line-height: 1.08; letter-spacing: -0.035em; margin-bottom: 34px; color: #fff; }
+.show-card { display: flex; align-items: center; gap: 22px; padding: 22px 24px; border-radius: 24px; background: rgba(255,255,255,.96); color: var(--ink); box-shadow: 0 30px 60px -24px rgba(10,30,60,.55); max-width: 400px; transform: rotate(-1.5deg); }
+.show-ring { position: relative; width: 104px; height: 104px; flex: none; display: grid; place-content: center; text-align: center; }
+.show-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.show-ring circle { fill: none; stroke: #e6eef7; stroke-width: 9; }
+.show-ring circle.fill { stroke: #5b97d8; stroke-linecap: round; stroke-dasharray: 314; stroke-dashoffset: 82; }
+.show-ring b { font-size: 2.1rem; font-weight: 300; line-height: 1; letter-spacing: -0.04em; }
+.show-ring small { font-size: .55rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin-top: 3px; }
+.show-info { flex: 1; min-width: 0; }
+.show-tier { font-size: 1.3rem; margin: 0; letter-spacing: -0.02em; }
+.show-tier span { font-size: .8rem; color: #3f7fc4; margin-left: 4px; }
+.show-up { margin: 2px 0 12px; font-size: .82rem; font-weight: 500; color: #2f8a5b; }
+.show-bars { display: grid; gap: 7px; }
+.show-bars span { position: relative; display: block; font-size: .68rem; color: var(--ink-3); padding-top: 9px; }
+.show-bars span::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5px; border-radius: 5px; background: #e9eff6; }
+.show-bars i { position: absolute; top: 0; left: 0; height: 5px; border-radius: 5px; background: linear-gradient(90deg, var(--azure), var(--steel)); z-index: 1; }
+.show-badge { position: absolute; font-size: .74rem; font-weight: 500; padding: 7px 14px; border-radius: 999px; background: #fff; color: #2f6aa6; box-shadow: 0 14px 30px -14px rgba(10,30,60,.6); animation: floaty 6s ease-in-out infinite; }
+.show-badge.sb1 { right: 4%; bottom: -18px; }
+.show-badge.sb2 { right: 18%; top: 38%; animation-delay: -3s; background: #e2f3ea; color: #276e4a; }
+@keyframes floaty { 50% { transform: translateY(-6px); } }
+.show-perks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: .92rem; color: rgba(255,255,255,.92); position: relative; }
+.show-perks li { display: flex; gap: 10px; align-items: center; }
+.show-perks svg { width: 20px; height: 20px; flex: none; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; padding: 3px; border-radius: 50%; background: rgba(255,255,255,.2); }
+.auth-main { display: flex; align-items: center; justify-content: center; padding: clamp(32px, 5vw, 60px) clamp(22px, 4vw, 56px); background: #fff; }
+.auth-main .auth-card { width: 100%; max-width: 380px; padding: 0; }
+.auth-main .auth-title { font-size: 2rem; margin: 0 0 8px; }
+.auth-main .auth-sub { margin-bottom: 26px; }
+.auth-switch { text-align: center; font-size: .88rem; color: var(--ink-3); margin: 22px 0 0; padding-top: 20px; border-top: 1px solid var(--rule); }
+.auth-switch .link { font-size: .88rem; font-weight: 500; }
+.auth-main .fld input { background: #f6f9fc; border-color: transparent; }
+.auth-main .fld input:hover { border-color: rgba(79,127,174,.25); }
+.auth-main .fld input:focus { background: #fff; border-color: #5b97d8; }
+@media (max-width: 900px) {
+  .auth-shell, .auth-shell.narrow { grid-template-columns: 1fr; min-height: 0; }
+  .auth-show { padding: 28px 26px 34px; }
+  .show-card, .show-badge, .show-perks { display: none; }
+  .auth-show h1 { margin: 18px 0 0; font-size: 1.8rem; }
+  .auth-show h1 br { display: none; }
+}

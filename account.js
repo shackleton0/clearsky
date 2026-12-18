@@ -114,20 +114,46 @@ function renderAuth() {
     <p class="auth-sub center">We sent an email to <b>${esc(lastEmail)}</b>. Open the link in it on this device to continue. It can take a minute, and sometimes lands in spam.</p>
     <button type="button" class="btn btn-glass btn-block" data-go="signin">Back to sign in</button>`;
 
-  root.innerHTML = `
-    <section class="auth-wrap">
-      <div class="auth-side">
-        <p class="label">Clearsky account</p>
-        <h1>${view === "signup" ? "Start tracking<br><em>your progress.</em>" : "Welcome<br><em>back.</em>"}</h1>
-        <ul class="auth-perks">
-          <li>${check}Your plan works on every device</li>
-          <li>${check}Unlock features with an access code</li>
-          <li>${check}Your face scans never leave your device</li>
+  const heads = {
+    signin: ["Welcome back", "Sign in to see your plan, check-ins and reports."],
+    signup: ["Create your account", "Free to start. No card needed."],
+  };
+  const showcase = `
+      <aside class="auth-show" aria-hidden="true">
+        <div class="show-top"><span class="wordmark light">clear<span>sky</span></span></div>
+        <div class="show-mid">
+          <h1>${view === "signup" ? "See your skin <br>get better, week <br>by week." : "Pick up where <br>you left off."}</h1>
+          <div class="show-card">
+            <div class="show-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50"/><circle cx="60" cy="60" r="50" class="fill"/></svg><b>74</b><small>Skin score</small></div>
+            <div class="show-info">
+              <p class="show-tier">Clear <span>→ target 80</span></p>
+              <p class="show-up">+6 since last week</p>
+              <div class="show-bars">
+                <span><i style="width:68%"></i>Redness</span>
+                <span><i style="width:81%"></i>Texture</span>
+                <span><i style="width:77%"></i>Oil balance</span>
+              </div>
+            </div>
+          </div>
+          <span class="show-badge sb1">New personal best</span>
+          <span class="show-badge sb2">3-week streak</span>
+        </div>
+        <ul class="show-perks">
+          <li>${check}Weekly check-ins that adapt to you</li>
+          <li>${check}Your plan follows you to any device</li>
+          <li>${check}Face scans never leave your device</li>
         </ul>
-      </div>
-      <div class="auth-card glass">
-        ${tabs ? `<div class="seg" role="tablist"><button role="tab" aria-selected="${view === "signin"}" data-go="signin">Sign in</button><button role="tab" aria-selected="${view === "signup"}" data-go="signup">Create account</button><i></i></div>${google}` : ""}
-        ${body}
+      </aside>`;
+  root.innerHTML = `
+    <section class="auth-shell glass ${tabs ? "" : "narrow"}">
+      ${showcase}
+      <div class="auth-main">
+        <div class="auth-card">
+          ${tabs ? `<h2 class="auth-title">${heads[view][0]}</h2><p class="auth-sub">${heads[view][1]}</p>${google}` : ""}
+          ${body}
+          ${view === "signin" ? `<p class="auth-switch">New to Clearsky? <button type="button" class="link" data-go="signup">Create an account</button></p>` : ""}
+          ${view === "signup" ? `<p class="auth-switch">Already have an account? <button type="button" class="link" data-go="signin">Sign in</button></p>` : ""}
+        </div>
       </div>
     </section>`;
   wire(root);
