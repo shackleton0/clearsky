@@ -9,3 +9,25 @@ if ("serviceWorker" in navigator && location.protocol === "https:") navigator.se
 
 // Arrived from a friend's invite: a longer free preview of Today.
 try { if (new URLSearchParams(location.search).has("invite")) localStorage.setItem("clearsky.invited.v1", "1"); } catch { /* private mode */ }
+
+// ---------- App shell: bottom tab bar on phones and in the installed app ----------
+const TABS = [
+  ["today.html", "Today", '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z"/>'],
+  ["start.html#scan", "Scan", '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.5"/>'],
+  ["pricing.html", "Plus", '<path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.4l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>'],
+  ["account.html", "Account", '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/>'],
+];
+function mountTabs() {
+  const page = location.pathname.split("/").pop() || "index.html";
+  const appPages = ["today.html", "start.html", "pricing.html", "account.html", "checkout.html"];
+  const standalone = isStandalone();
+  if (standalone) document.documentElement.classList.add("app-mode");
+  if (!standalone && !appPages.includes(page)) return;
+  const active = page === "checkout.html" ? "pricing.html" : page;
+  const bar = document.createElement("nav");
+  bar.className = "tabbar"; bar.setAttribute("aria-label", "App");
+  bar.innerHTML = TABS.map(([href, label, d]) => `<a href="${href}" ${href.split("#")[0] === active ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg><span>${label}</span></a>`).join("");
+  document.body.append(bar);
+  document.documentElement.classList.add("has-tabbar");
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountTabs); else mountTabs();

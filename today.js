@@ -274,11 +274,21 @@ async function photos() {
   };
   let list = [];
   try { list = await allPhotos(); } catch { grid.innerHTML = `<p class="muted">Photos can't be saved in this browser (private mode?).</p>`; return; }
-  if (!list.length) return;
+  if (!list.length) { grid.innerHTML = `<p class="muted">No photos yet. Your first one is your "before".</p>`; cmp.hidden = true; cmp.innerHTML = ""; return; }
   const urls = list.map((p) => URL.createObjectURL(p.blob));
   const fmt = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  grid.innerHTML = list.map((p, i) => `<figure><img src="${urls[i]}" alt="Progress photo ${fmt(p.at)}"><figcaption>${fmt(p.at)}${i === 0 ? " · before" : ""}<button type="button" data-del="${p.id}" aria-label="Delete photo">×</button></figcaption></figure>`).join("");
-  grid.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => { await tx("readwrite", (s) => s.delete(+b.dataset.del)); photos(); });
+  grid.innerHTML = list.map((p, i) => `<figure><div class="td-ph-img"><img src="${urls[i]}" alt="Progress photo ${fmt(p.at)}">
+      <button type="button" class="td-ph-del" data-del="${p.id}" aria-label="Delete photo from ${fmt(p.at)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></button></div>
+      <figcaption>${fmt(p.at)}${i === 0 ? " · before" : ""}</figcaption></figure>`).join("");
+  grid.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => {
+    if (!b.classList.contains("confirm")) { // first tap asks, second tap deletes
+      grid.querySelectorAll(".td-ph-del.confirm").forEach((x) => { x.classList.remove("confirm"); x.innerHTML = b.innerHTML; });
+      b.classList.add("confirm"); b.textContent = "Delete?";
+      setTimeout(() => b.isConnected && b.classList.contains("confirm") && photos(), 4000);
+      return;
+    }
+    await tx("readwrite", (s) => s.delete(+b.dataset.del)); urls.forEach((u) => URL.revokeObjectURL(u)); photos();
+  });
   if (list.length < 2) { cmp.hidden = true; return; }
   cmp.hidden = false;
   const a = list[0], b = list[list.length - 1];
