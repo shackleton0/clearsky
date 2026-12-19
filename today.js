@@ -8,6 +8,7 @@ import { loadMe } from "./snapshot.js";
 import { premium } from "./lock.js";
 import { showFull } from "./barber.js";
 import { shopSummary } from "./plan.js";
+import { briefingHTML, wireBriefing, checkinHTML, wireCheckin, loadLog } from "./daily.js";
 import { accountsOn, initAuth, mountNavAccount, onAuth } from "./auth.js";
 import { shareInvite } from "./share.js";
 import { onInstallable, isStandalone, isIOS } from "./pwa.js";
@@ -85,6 +86,7 @@ function render() {
     </header>
     ${plus ? "" : open ? `<p class="td-trial"><span>Free preview</span>${t.left} day${t.left === 1 ? "" : "s"} left to try everything on this page.${t.invited ? " (2 weeks, thanks to your invite)" : ""}</p>` : ""}
     <div class="td-install glass" id="tdInstall" hidden></div>
+    ${briefingHTML(oneThing(open))}
     <div class="td-grid">
       <section class="td-card glass td-routine ${open ? "" : "is-locked"}">
         <header><p class="label">Your routine</p><h2>Today's steps</h2></header>
@@ -94,6 +96,7 @@ function render() {
         ${open ? "" : lockCard("Keep your streak going", "Tick off your routine, build streaks and get daily reminders with Plus.")}
       </section>
       <div class="td-side">
+        ${checkinHTML(plus, (k) => complete(days()[k]))}
         <section class="td-card glass td-program ${open ? "" : "is-locked"}">${program()}${open ? "" : lockCard("Daily programs", "A small task each day for 30 days: clearer skin, sharper habits, your best cut.")}</section>
         ${productsCard()}
         <section class="td-card glass td-score">${score()}</section>
@@ -104,6 +107,21 @@ function render() {
     </div>
     <p class="td-fine">${syncing() ? "Your progress is saved to your account and syncs across devices. Photos stay on this device." : `Saved in this browser only. <a href="account.html?next=today.html">Sign in</a> to keep your progress on any device.`} Not medical advice: if spots are painful, deep or scarring, see a doctor.</p>`;
   wire(open);
+}
+
+// The single most useful thing to do next, shown in the morning briefing.
+function oneThing(open) {
+  const h = new Date().getHours(), rec = days()[dk()] || {};
+  const left = (w) => steps(w).filter((s) => !(rec[w] || []).includes(s.key));
+  const p = get(K.prog, null), prog = p && PROGRAMS.find((x) => x.id === p.id);
+  const n = p ? Math.min(30, between(p.start, Date.now()) + 1) : 0;
+  if (open && h < 12 && left("am").length) return ["Morning routine", `${left("am").length} step${left("am").length === 1 ? "" : "s"}: ${left("am").map((s) => s.step.toLowerCase()).join(", ")}. About two minutes.`];
+  if (open && prog && !(p.done || []).includes(n)) return [fill(prog.days[n - 1][0], me), fill(prog.days[n - 1][1], me)];
+  const log = loadLog()[dk()];
+  if (!log || log.stress == null) return ["Your daily check-in", "Five taps, ten seconds. It's how Clearsky learns what your skin responds to."];
+  if (open && h >= 17 && left("pm").length) return ["Evening routine", `${left("pm").length} step${left("pm").length === 1 ? "" : "s"} before bed.`];
+  if (shopSummary(me.regimen).owned === 0) return ["Get your first product", "Sunscreen first. It's the one that makes the biggest difference."];
+  return ["You're on track", "Everything for today is done. Get some sleep."];
 }
 
 function productsCard() {
@@ -207,6 +225,8 @@ function empty() {
 
 function wire(open) {
   installCard();
+  wireBriefing(root, render);
+  wireCheckin(root, render);
   root.querySelector("[data-invite]")?.addEventListener("click", async (e) => {
     const b = e.currentTarget, ok = await shareInvite();
     if (!ok) return;
