@@ -1664,7 +1664,7 @@ button, .btn, .tabbar a, .td-check { -webkit-user-select: none; user-select: non
 @keyframes doneFlash { 0% { box-shadow: inset 0 0 0 0 rgba(255,255,255,.9); background: rgba(255,255,255,.35); } 100% { box-shadow: inset 0 0 0 3px rgba(191,226,255,0); background: transparent; } }
 
 /* ---------- Get the app ---------- */
-.hero-app { display: inline-grid; grid-template-columns: auto auto; column-gap: 10px; align-items: center; margin-top: 18px; color: var(--ink); }
+.hero-app { width: max-content; display: grid; grid-template-columns: auto auto; column-gap: 10px; align-items: center; margin-top: 18px; color: var(--ink); }
 .hero-app svg { grid-row: 1 / 3; width: 30px; height: 30px; padding: 6px; border-radius: 10px; background: rgba(255,255,255,.8); fill: none; stroke: #3f7fc4; stroke-width: 1.6; stroke-linecap: round; }
 .hero-app span { font-weight: 500; font-size: .92rem; }
 .hero-app small { color: var(--ink-3); font-size: .78rem; }
