@@ -2,7 +2,7 @@
   "name": "Clearsky",
   "short_name": "Clearsky",
   "description": "Your daily skincare routine, streaks, 30-day programs and the haircut that fits your face.",
-  "start_url": "index.html?source=app",
+  "start_url": "today.html?source=app",
   "scope": "./",
   "display": "standalone",
   "background_color": "#eef4fb",
