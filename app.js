@@ -212,6 +212,8 @@ fileInput.addEventListener("change", (e) => {
   fileInput.value = "";
 });
 
+document.getElementById("seLens")?.addEventListener("click", () => document.getElementById("camBtn")?.click());
+
 function show(kind) {
   clearOverlay(stage);
   $("stageEmpty").style.display = "none";
