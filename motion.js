@@ -30,18 +30,8 @@
     el.querySelectorAll("[data-count]").forEach((n) => setTimeout(() => countUp(n), 250));
   };
 
-  if (!("IntersectionObserver" in window) || reduce) {
-    document.querySelectorAll(".reveal").forEach(show);
-  } else {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((en) => {
-        if (!en.isIntersecting) return;
-        show(en.target);
-        io.unobserve(en.target);
-      });
-    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
-    document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
-  }
+  // Everything shows at once on load (no scroll-triggered pop-ins).
+  document.querySelectorAll(".reveal").forEach(show);
 
   // Phone menu: the nav links drop down under the bar
   const navBar = document.querySelector(".nav"), menuBtn = document.querySelector(".nav-menu");

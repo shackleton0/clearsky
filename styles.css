@@ -1979,3 +1979,18 @@ html.has-tabbar .qz-continue { bottom: calc(96px + env(safe-area-inset-bottom));
 .app-banner img { width: 28px; height: 28px; border-radius: 9px !important; }
 .app-banner b { font-size: .82rem !important; padding-right: 2px; }
 .app-banner button { width: 24px; height: 24px; padding: 0 !important; display: grid; place-items: center; border-radius: 50% !important; font-size: 1rem !important; background: rgba(12,26,44,.06) !important; }
+
+/* No scroll pop-ins: page content shows immediately */
+.js .reveal, .js .reveal.in { opacity: 1 !important; transform: none !important; translate: none !important; transition: none !important; }
+.js .split .line > span { transform: none !important; opacity: 1 !important; transition: none !important; }
+
+/* Faster hero scan (about twice as fast) */
+.js .scan.in .scan-mesh { animation: meshIn 1.2s var(--ease) .15s forwards; }
+.js .scan.in .scan-line { animation: sweepIn 1.2s var(--ease) .15s, sweepLoop 6s ease-in-out 2.4s infinite; }
+.js .scan.in .scan-hud { animation: hudIn .6s ease 1.3s forwards; }
+.js .scan.in .scan-mesh .dots circle { animation-delay: calc(.15s + var(--t) * 1.2s), calc(2.4s + var(--t) * 3.3s); }
+.js .scan.in .scan-mesh .tess { animation: tessIn 1.2s ease .15s forwards, tessBreath 6s ease-in-out 2.4s infinite; }
+.js .scan.in .scan-hud .brackets { animation: drawIn .6s cubic-bezier(.3,.7,.2,1) 1.3s forwards; }
+.js .scan.in .scan-hud .keys circle { animation-delay: calc(1.35s + var(--t) * .4s); }
+.js .scan .scan-frame img { transition-duration: 1.2s, 1.2s; }
+.js .scan.in .c1 { transition-delay: 1.3s; } .js .scan.in .c2 { transition-delay: 1.42s; } .js .scan.in .c3 { transition-delay: 1.54s; }
