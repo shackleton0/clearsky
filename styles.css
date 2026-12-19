@@ -2143,3 +2143,9 @@ html.has-tabbar .qz-continue { bottom: calc(96px + env(safe-area-inset-bottom));
 .stage-empty .se-sweep { animation-duration: 4s; }
 @media (prefers-reduced-motion: reduce) { .se-ring.r2, .se-ring.r3 { animation: none; } }
 .se-tips { display: none; }
+
+/* ================= Scan stage, empty state v4: ultra minimal ================= */
+.stage { background: linear-gradient(180deg, #edf4fb 0%, #e3eef9 100%) !important; }
+.stage-empty .stage-pill { display: none; }
+.se-oval2 { width: 46%; aspect-ratio: 3 / 4; border-radius: 50%; border: 1px solid rgba(63,127,196,.28); }
+.se-line { margin: 22px 0 0; font-size: .86rem; color: rgba(12,26,44,.42); }
