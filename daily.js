@@ -142,17 +142,12 @@ export function checkinHTML(plus, routineDone) {
   const n = Object.values(log).filter((d) => d.skin).length;
   const recent = Array.from({ length: 14 }, (_, i) => log[dk(Date.now() - (13 - i) * DAY)]?.skin || 0);
   const bars = `<div class="ci-bars" aria-label="Skin over the last 14 days">${recent.map((v) => `<i style="--v:${v / 5}" class="${v ? "" : "none"}"></i>`).join("")}</div>`;
-  const p = patterns(log, routineDone);
-  const insight = !plus
-    ? `<div class="ci-insight locked"><b>Your patterns</b><span>${p.need ? `${p.need} more check-in${p.need === 1 ? "" : "s"} until your first pattern.` : `You have ${p.list.length || "new"} pattern${p.list.length === 1 ? "" : "s"} waiting: what helps your skin and what sets it off.`}</span><a class="btn btn-ink btn-sm" href="pricing.html">Unlock with Plus</a></div>`
-    : p.need ? `<div class="ci-insight"><b>Your patterns</b><span>${p.need} more check-in${p.need === 1 ? "" : "s"} and Clearsky starts spotting what helps your skin.</span></div>`
-    : `<div class="ci-insight"><b>What your skin responds to</b>${p.list.length ? `<ul>${p.list.map((x) => `<li>${esc(x.text)}</li>`).join("")}</ul>` : `<span>No clear pattern yet after ${p.n} days. That's normal: keep logging.</span>`}</div>`;
   return `<section class="td-card glass ci" id="ci">
     <header class="ci-head"><div><p class="label">Daily check-in · ${n} day${n === 1 ? "" : "s"} logged</p><h2>${done ? "Logged for today" : "How are you today?"}</h2></div>${done ? `<button type="button" class="link" data-ci-edit>Edit</button>` : ""}</header>
     ${done ? `<p class="ci-sum">${Q.map(([k, , opts]) => `<span>${esc(opts.find(([v]) => v === today[k])?.[1] || "")}</span>`).join("")}</p>`
       : `<div class="ci-qs">${Q.map(([k, label, opts]) => `<div class="ci-q"><small>${esc(label)}</small><div class="ci-opts">${opts.map(([v, t]) => `<button type="button" data-ci="${k}" data-v="${v}" aria-pressed="${today[k] === v}">${esc(t)}</button>`).join("")}</div></div>`).join("")}</div>`}
     ${bars}
-    ${insight}
+    <p class="ci-note">${n < 5 ? `${5 - n} more check-in${5 - n === 1 ? "" : "s"} until your first pattern.` : "Your patterns are in Clearsky's read, at the top of Today."}</p>
   </section>`;
 }
 

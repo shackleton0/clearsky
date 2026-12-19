@@ -9,7 +9,8 @@ import { premium } from "./lock.js";
 import { showFull } from "./barber.js";
 import { shopSummary } from "./plan.js";
 import { briefingHTML, wireBriefing, checkinHTML, wireCheckin, loadLog } from "./daily.js";
-import { accountsOn, initAuth, mountNavAccount, onAuth } from "./auth.js";
+import { accountsOn, initAuth, mountNavAccount, onAuth, currentUser, displayName } from "./auth.js";
+import { analyse, factOfDay, greeting } from "./insights.js";
 import { shareInvite } from "./share.js";
 import { onInstallable, isStandalone, isIOS } from "./pwa.js";
 import { pushSoon, syncing } from "./sync.js";
@@ -69,24 +70,26 @@ function render() {
   const open = access(), plus = premium(), t = trial();
   const dayN = between(me.firstAt, Date.now()) + 1;
   const st = streak();
+  const insight = analyse({ log: loadLog(), days: days(), done: complete, scans: (get(K.checkins, { entries: [] }).entries || []), firstAt: me.firstAt });
   const date = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
   const hello = st.n >= 3 ? `${st.n} days in a row. Keep it going.` : dayN === 1 ? "Day one. Start with tonight's routine." : "Two minutes, morning and night. That's the whole job.";
 
   root.innerHTML = `
-    <header class="td-head">
-      <div>
-        <p class="label">${esc(date)}</p>
-        <h1>Today</h1>
-        <p class="td-hello">${esc(hello)}</p>
-      </div>
-      <div class="td-streak glass" aria-label="Streak">
-        ${ring(st.n)}
-        <div><b>${st.n}</b><span>day streak</span><small>Best: ${st.best} · Week ${week()} of your plan</small></div>
+    <header class="td-hero">
+      <p class="label">${esc(date)}</p>
+      <h1>${esc(greeting(firstName()))}</h1>
+      <p class="td-hello">${esc(hello)}</p>
+      <div class="td-stats">
+        <div class="td-stat td-stat-ring">${ring(st.n)}<span><b>${st.n}</b><small>day streak</small></span></div>
+        ${insight.stats.slice(0, 3).map((x) => `<div class="td-stat"><small>${esc(x.k)}</small><b>${esc(x.v)}</b>${x.d != null && Math.abs(x.d) >= (x.pct ? 1 : 0.1) ? `<i class="${x.d > 0 ? "up" : "down"}">${x.d > 0 ? "▲" : "▼"} ${x.pct ? Math.abs(Math.round(x.d)) + "%" : Math.abs(x.d) >= 1 ? Math.abs(Math.round(x.d)) : Math.abs(x.d).toFixed(1)}</i>` : ""}</div>`).join("")}
+        <div class="td-stat"><small>With Clearsky</small><b>Day ${dayN}</b></div>
       </div>
     </header>
+    <section class="td-fact"><span class="td-fact-ic" aria-hidden="true">✦</span><div><small>Today's fact</small><p>${esc(factOfDay())}</p></div></section>
     ${plus ? "" : open ? `<p class="td-trial"><span>Free preview</span>${t.left} day${t.left === 1 ? "" : "s"} left to try everything on this page.${t.invited ? " (2 weeks, thanks to your invite)" : ""}</p>` : ""}
     <div class="td-install glass" id="tdInstall" hidden></div>
     ${briefingHTML(oneThing(open))}
+    ${readCard(insight, plus)}
     <div class="td-grid">
       <section class="td-card glass td-routine ${open ? "" : "is-locked"}">
         <header><p class="label">Your routine</p><h2>Today's steps</h2></header>
@@ -107,6 +110,26 @@ function render() {
     </div>
     <p class="td-fine">${syncing() ? "Your progress is saved to your account and syncs across devices. Photos stay on this device." : `Saved in this browser only. <a href="account.html?next=today.html">Sign in</a> to keep your progress on any device.`} Not medical advice: if spots are painful, deep or scarring, see a doctor.</p>`;
   wire(open);
+}
+
+function firstName() {
+  let n = ""; try { n = JSON.parse(localStorage.getItem("clearsky.intake.v1"))?.name || ""; } catch { /* private mode */ }
+  if (!n && accountsOn() && currentUser()) n = displayName();
+  return (n || "").split(/[\s.@]+/)[0];
+}
+
+// Clearsky's read: everything synthesised into a few plain sentences. Headline free, detail Plus.
+function readCard(a, plus) {
+  const lvl = ["Getting to know you", "First look", "What your skin likes", "Deeper patterns", "Your month"][a.level];
+  const body = a.lines.length ? `<ul class="rd-lines">${a.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : "";
+  const focus = a.focus ? `<div class="rd-focus"><small>Your focus this week</small><b>${esc(a.focus[0])}</b><span>${esc(a.focus[1])}</span></div>` : "";
+  const more = a.n < 28 ? `<p class="rd-next">${a.n < 5 ? `Patterns unlock at 5 check-ins` : a.n < 14 ? `Next-day effects and weekday patterns unlock at 14 check-ins` : `Your monthly read unlocks at 28 check-ins`} · ${a.n} so far</p>` : "";
+  return `<section class="td-card glass rd ${!plus && a.level ? "is-teaser" : ""}">
+    <div class="rd-top"><p class="label">Clearsky's read · ${lvl}</p><span class="rd-lvl">${[0, 1, 2, 3, 4].map((x) => `<i class="${x <= a.level ? "on" : ""}"></i>`).join("")}</span></div>
+    <h2>${esc(a.headline)}</h2>
+    ${a.level ? `<div class="rd-body">${body}${focus}${!plus ? `<div class="rd-lock"><b>See your full read</b><span>Every pattern Clearsky finds, and your focus for the week.</span><a class="btn btn-ink btn-sm" href="pricing.html">Unlock with Plus</a></div>` : ""}</div>` : ""}
+    ${more}
+  </section>`;
 }
 
 // The single most useful thing to do next, shown in the morning briefing.

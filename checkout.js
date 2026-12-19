@@ -32,7 +32,7 @@ function render() {
         <p class="label">${done ? "Code applied" : "Already unlocked"}</p>
         <h1>${esc(name)}: every feature<br>is unlocked.</h1>
         <p class="muted">${done ? `You're on ${esc(name)} for free until the offer ends. No card was charged.` : `Your account (${esc(u.email)}) already has ${esc(name)}. Nothing to pay.`}</p>
-        <div class="btn-row center"><a class="btn btn-ink" href="index.html#studio">Start a scan</a><a class="btn btn-glass" href="account.html">View my account</a></div>
+        <div class="btn-row center"><a class="btn btn-ink" href="start.html#scan">Start a scan</a><a class="btn btn-glass" href="account.html">View my account</a></div>
       </section>`;
     return;
   }

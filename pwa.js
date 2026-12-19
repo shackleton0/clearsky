@@ -23,12 +23,19 @@ function mountTabs() {
   const appPages = ["today.html", "products.html", "start.html", "pricing.html", "account.html", "checkout.html"];
   const standalone = isStandalone();
   if (standalone) document.documentElement.classList.add("app-mode");
-  if (!standalone && !appPages.includes(page)) return;
+  if (!appPages.includes(page) && (!standalone || page === "index.html" || page === "")) return;
   const active = page === "checkout.html" ? "pricing.html" : page;
   const bar = document.createElement("nav");
   bar.className = "tabbar"; bar.setAttribute("aria-label", "App");
   bar.innerHTML = TABS.map(([href, label, d]) => `<a href="${href}" ${href.split("#")[0] === active ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg><span>${label}</span></a>`).join("");
+  const blob = document.createElement("i"); blob.className = "tab-blob"; bar.prepend(blob);
   document.body.append(bar);
   document.documentElement.classList.add("has-tabbar");
+  // Glass bubble that sits under the current tab and glides to the one you tap.
+  const place = (a, instant) => { if (!a) { blob.style.opacity = 0; return; } if (instant) blob.style.transition = "none";
+    blob.style.width = `${a.offsetWidth}px`; blob.style.transform = `translateX(${a.offsetLeft}px)`; if (instant) requestAnimationFrame(() => (blob.style.transition = "")); };
+  requestAnimationFrame(() => place(bar.querySelector('[aria-current="page"]'), true));
+  addEventListener("resize", () => place(bar.querySelector('[aria-current="page"]'), true));
+  bar.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => { bar.querySelectorAll("a").forEach((x) => x.removeAttribute("aria-current")); a.setAttribute("aria-current", "page"); place(a); }));
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountTabs); else mountTabs();

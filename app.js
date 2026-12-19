@@ -326,6 +326,7 @@ async function run(img, oval = null, preset = null) {
   try { addChips(stage, r); } catch (e) { console.error(e); }
   setProgress(100);
   renderReport(r);
+  window.dispatchEvent(new CustomEvent("clearsky:report"));
   setStatus(multiNote ? `Your report is ready. ${multiNote}` : "Your report is ready.");
   await wait(300);
   $("report").scrollIntoView({ behavior: "smooth" });

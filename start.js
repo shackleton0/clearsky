@@ -15,6 +15,7 @@ const STEPS = [
     text: "Haircuts, skincare and frames, chosen from the measurements of a single photo. Answer six short questions, then take your scan.", cta: "Begin", mark: .62 },
   { kind: "intro", label: "The method", title: "Measured,", em: "not guessed.",
     text: "Every recommendation comes from your own proportions, skin readings and hair type. It all runs on your device. Your photo is never uploaded.", cta: "Continue", mark: .38 },
+  { id: "name", kind: "name", label: "About you", title: "What should we call you?", text: "Just a first name, for your daily check-ins. It stays on your device." },
   { id: "cuts", label: "Your hair", title: "Which haircuts should we rank for you?", text: "We'll rank cuts from this list against your face.",
     opts: [["masc", "Men's cuts"], ["fem", "Women's cuts"], ["neutral", "Show me both"]] },
   { id: "hair", label: "Your hair", title: "What's your hair like?", text: "Your hair type decides which cuts will actually hold their shape.",
@@ -64,6 +65,20 @@ function render(dir = 1) {
   }
   document.getElementById("qz").classList.remove("is-intro");
   if (s.kind === "done") return renderDone();
+  if (s.kind === "name") {
+    stage.innerHTML = `
+      <p class="qz-label">${esc(s.label)} · ${qi} of ${QUESTIONS.length}</p>
+      <h1>${esc(s.title)}</h1>
+      <p class="qz-text">${esc(s.text)}</p>
+      <form class="qz-name" id="qzName"><input name="n" maxlength="24" autocomplete="given-name" autocapitalize="words" placeholder="Your first name" value="${esc(answers.name || "")}" aria-label="Your first name">
+        <button class="btn btn-ink qz-cta">Continue</button></form>
+      <button type="button" class="link qz-redo" id="qzSkipName">Skip</button>`;
+    const f = stage.querySelector("#qzName"), inp = f.n;
+    setTimeout(() => inp.focus({ preventScroll: true }), 300);
+    f.onsubmit = (e) => { e.preventDefault(); const v = inp.value.trim().replace(/\s+/g, " "); if (v) { answers.name = v.charAt(0).toUpperCase() + v.slice(1); save(); } go(1); };
+    stage.querySelector("#qzSkipName").onclick = () => go(1);
+    return;
+  }
   const cur = answers[s.id];
   const tall = s.opts.some((o) => o[2]);
   stage.innerHTML = `
@@ -81,12 +96,12 @@ function render(dir = 1) {
 }
 
 function renderDone() {
-  const pick = (id) => { const s = QUESTIONS.find((q) => q.id === id); const o = s.opts.find((x) => x[0] === answers[id]); return o ? o[1] : "—"; };
+  const pick = (id) => { const s = QUESTIONS.find((q) => q.id === id); const o = (s.opts || []).find((x) => x[0] === answers[id]); return o ? o[1] : "—"; };
   const rows = [["Haircuts", pick("cuts")], ["Hair", `${pick("hair")}, ${pick("len").toLowerCase()}`], ["Skin", pick("skin")], ["Routine", pick("time")]];
   stage.innerHTML = `
     <div class="qz-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <p class="qz-label">All set</p>
-    <h1>Now let's scan your face.</h1>
+    <h1>${answers.name ? `Nice, ${esc(answers.name)}. ` : ""}Now let's scan your face.</h1>
     <p class="qz-text">Face a window, hold your phone at arm's length, and keep your hair off your forehead. It takes about 10 seconds.</p>
     <dl class="qz-sum">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
     <button type="button" class="btn btn-ink qz-cta" id="qzScanBtn">Start my scan</button>
@@ -97,7 +112,7 @@ function renderDone() {
 }
 
 // ---------- The scan runs right here, inside the flow ----------
-// The studio and report markup is taken from index.html so there is one copy of it,
+// The studio and report markup is taken from about.html so there is one copy of it,
 // then app.js is loaded to drive it. Nobody is sent to the main site.
 const qz = document.getElementById("qz"), scanBox = document.getElementById("qzScan");
 let scanReady = null;
@@ -108,7 +123,7 @@ async function openScan() {
   history.replaceState(null, "", "start.html#scan");
   scrollTo({ top: 0 });
   if (!scanReady) scanReady = (async () => {
-    const doc = new DOMParser().parseFromString(await (await fetch("index.html")).text(), "text/html");
+    const doc = new DOMParser().parseFromString(await (await fetch("about.html")).text(), "text/html");
     for (const id of ["studio", "report", "principles"]) {
       const el = doc.getElementById(id); if (!el) continue;
       el.classList.remove("reveal"); el.querySelectorAll(".reveal").forEach((x) => x.classList.remove("reveal"));
@@ -118,6 +133,17 @@ async function openScan() {
     await import("./app.js");
   })().catch((e) => { console.error(e); scanBox.innerHTML = `<p class="qz-text" style="text-align:center">The scanner couldn't load. Check your connection and refresh.</p>`; });
 }
+// After the first scan: a bar to continue to the dashboard, and the app suggestion once.
+window.addEventListener("clearsky:report", () => {
+  if (!document.querySelector(".qz-continue")) {
+    const b = document.createElement("div"); b.className = "qz-continue";
+    b.innerHTML = `<span><b>Your plan is ready${answers.name ? `, ${esc(answers.name)}` : ""}.</b><small>Your routine, products and daily forecast are on your dashboard.</small></span><a class="btn btn-ink" href="today.html">Open my dashboard</a>`;
+    document.body.append(b); requestAnimationFrame(() => b.classList.add("on"));
+  }
+  let seen = false; try { seen = localStorage.getItem("clearsky.appsheet.v1") === "1"; localStorage.setItem("clearsky.appsheet.v1", "1"); } catch { /* private mode */ }
+  if (!seen) setTimeout(() => import("./appsheet.js").then((m) => m.openAppSheet({ title: "Keep your plan on your phone", lead: "Add Clearsky to your home screen and your routine, streak and daily skin forecast are one tap away. Free, no app store." })), 4500);
+});
+
 function closeScan() {
   qz.classList.remove("is-scan"); scanBox.hidden = true; stage.hidden = false; skip.hidden = false;
   scanBox.querySelector("video")?.srcObject?.getTracks().forEach((t) => t.stop());

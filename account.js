@@ -235,7 +235,7 @@ function renderDashboard() {
       <div class="acct-cards">
         <section class="set glass" id="plan">
           <div class="set-head"><h3>Plan &amp; access</h3><p class="muted">${via}</p></div>
-          ${paid ? `<div class="plan-box on">${check}<div><b>${planLabel()}: every feature unlocked</b><span>Full reports, check-in plans, trend history and AI previews.</span></div><a class="btn btn-ink btn-sm" href="index.html#studio">Start a scan</a></div>`
+          ${paid ? `<div class="plan-box on">${check}<div><b>${planLabel()}: every feature unlocked</b><span>Full reports, check-in plans, trend history and AI previews.</span></div><a class="btn btn-ink btn-sm" href="start.html#scan">Start a scan</a></div>`
             : `<div class="plan-box"><div><b>Unlock everything</b><span>Full reports, adaptive weekly plans, your trend history and AI previews.</span></div><a class="btn btn-ink btn-sm" href="pricing.html">See plans</a></div>
                <form id="fCode" class="inline-form" novalidate>
                  ${field({ id: "code", label: "Have an access code?", auto: "off" })}
