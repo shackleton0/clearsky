@@ -1589,7 +1589,7 @@ html:has(.qz:not(.is-scan)) body { padding-bottom: 0 !important; }
 html.app-mode { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 html.app-mode .nav, html.app-mode footer, html.app-mode .footer { display: none !important; }
 html.app-mode .td { padding-top: calc(env(safe-area-inset-top) + 22px); }
-html.app-mode main > .section:first-child, html.app-mode .auth-shell, html.app-mode .co { padding-top: calc(env(safe-area-inset-top) + 28px); }
+html.app-mode main > .section:first-child, html.app-mode .co { padding-top: calc(env(safe-area-inset-top) + 28px); }
 html.app-mode .qz-top { padding-top: calc(env(safe-area-inset-top) + 10px); }
 button, .btn, .tabbar a, .td-check { -webkit-user-select: none; user-select: none; }
 @media (max-width: 760px) {
@@ -1607,4 +1607,3 @@ button, .btn, .tabbar a, .td-check { -webkit-user-select: none; user-select: non
 .td-ph-del { position: absolute; top: 8px; right: 8px; min-width: 38px; height: 38px; padding: 0 10px; border-radius: 999px; border: 0; background: rgba(12,26,44,.55); backdrop-filter: blur(6px); color: #fff; display: grid; place-items: center; font: inherit; font-size: .82rem; font-weight: 500; cursor: pointer; transition: background .2s; }
 .td-ph-del svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .td-ph-del.confirm { background: #d64545; }
-html.app-mode .auth-shell { margin-top: 0; padding-top: calc(env(safe-area-inset-top) + 16px); min-height: auto; }
