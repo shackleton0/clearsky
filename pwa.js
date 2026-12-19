@@ -14,12 +14,13 @@ try { if (new URLSearchParams(location.search).has("invite")) localStorage.setIt
 const TABS = [
   ["today.html", "Today", '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z"/>'],
   ["start.html#scan", "Scan", '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.5"/>'],
+  ["products.html", "Products", '<path d="M5.5 8h13l-1 12.5h-11z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>'],
   ["pricing.html", "Plus", '<path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.4l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>'],
   ["account.html", "Account", '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/>'],
 ];
 function mountTabs() {
   const page = location.pathname.split("/").pop() || "index.html";
-  const appPages = ["today.html", "start.html", "pricing.html", "account.html", "checkout.html"];
+  const appPages = ["today.html", "products.html", "start.html", "pricing.html", "account.html", "checkout.html"];
   const standalone = isStandalone();
   if (standalone) document.documentElement.classList.add("app-mode");
   if (!standalone && !appPages.includes(page)) return;

@@ -24,8 +24,15 @@ const camBtn = $("camBtn"), captureBtn = $("captureBtn"), fileInput = $("fileInp
 let landmarker = null, stream = null, stylePref = "neutral", last = null;
 let fileset = null, segmenter = null, segLoading = null, scanMode = "light";
 
-const setStatus = (msg, err = false) => { statusEl.textContent = msg; statusEl.classList.toggle("error", err); };
-const setProgress = (p) => (progressBar.style.width = `${p}%`);
+const setStatus = (msg, err = false) => {
+  statusEl.textContent = msg; statusEl.classList.toggle("error", err);
+  const st = stage.querySelector(".sh-step"); if (st && stage.classList.contains("scanning")) st.textContent = msg;
+};
+const setProgress = (p) => {
+  progressBar.style.width = `${p}%`;
+  const pct = stage.querySelector(".sh-pct"), bar = stage.querySelector(".sh-bar i");
+  if (pct) pct.textContent = `${Math.round(p)}%`; if (bar) bar.style.width = `${p}%`;
+};
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- Account: re-draw the report when someone signs in, out, or redeems a code ----------
@@ -315,6 +322,7 @@ async function run(img, oval = null, preset = null) {
   r.skinUnread = !skinQuality(r).ok; // skin-based advice is held back unless the photo is good enough
   last = r;
   stage.classList.remove("scanning");
+  stage.classList.add("done"); setTimeout(() => stage.classList.remove("done"), 2200);
   try { addChips(stage, r); } catch (e) { console.error(e); }
   setProgress(100);
   renderReport(r);

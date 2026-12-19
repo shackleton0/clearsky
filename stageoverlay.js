@@ -52,6 +52,9 @@ export function drawOverlay(stage, img, lm) {
       <circle class="ov-iris" cx="${f1(P(468)[0])}" cy="${f1(P(468)[1])}" r="${f1(irisR(468, 469))}"/>
       <circle class="ov-iris" cx="${f1(P(473)[0])}" cy="${f1(P(473)[1])}" r="${f1(irisR(473, 474))}"/>
     </g>
+    <g class="ov-dots">${(() => { let o = "", y0 = Math.min(...lm.slice(0, 468).map((q) => q.y)), y1 = Math.max(...lm.slice(0, 468).map((q) => q.y));
+      for (let i = 0; i < 468; i += 2) { const [x, y] = P(i); o += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(1.5 * u)}" style="--t:${((lm[i].y - y0) / (y1 - y0 || 1)).toFixed(3)}"/>`; }
+      return o; })()}</g>
     <g class="ov-keys">${keyIdx.map((i) => `<circle cx="${f1(P(i)[0])}" cy="${f1(P(i)[1])}" r="${f1(3.2 * u)}"/>`).join("")}</g>`;
   stage.appendChild(svg);
   requestAnimationFrame(() => svg.classList.add("on"));

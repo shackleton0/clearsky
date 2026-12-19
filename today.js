@@ -7,6 +7,7 @@ import { PROGRAMS, fill } from "./programs.js";
 import { loadMe } from "./snapshot.js";
 import { premium } from "./lock.js";
 import { showFull } from "./barber.js";
+import { shopSummary } from "./plan.js";
 import { accountsOn, initAuth, mountNavAccount, onAuth } from "./auth.js";
 import { shareInvite } from "./share.js";
 import { onInstallable, isStandalone, isIOS } from "./pwa.js";
@@ -94,6 +95,7 @@ function render() {
       </section>
       <div class="td-side">
         <section class="td-card glass td-program ${open ? "" : "is-locked"}">${program()}${open ? "" : lockCard("Daily programs", "A small task each day for 30 days: clearer skin, sharper habits, your best cut.")}</section>
+        ${productsCard()}
         <section class="td-card glass td-score">${score()}</section>
         ${inviteCard(plus, t)}
         ${me.barber ? `<section class="td-card glass td-barber"><p class="label">Your cut · free</p><h3>${esc(me.barber.name)}</h3><p class="muted">${esc(me.barber.sides)}</p><button type="button" class="btn btn-ink btn-sm" data-show-barber>Show at the barber</button></section>` : ""}
@@ -102,6 +104,18 @@ function render() {
     </div>
     <p class="td-fine">${syncing() ? "Your progress is saved to your account and syncs across devices. Photos stay on this device." : `Saved in this browser only. <a href="account.html?next=today.html">Sign in</a> to keep your progress on any device.`} Not medical advice: if spots are painful, deep or scarring, see a doctor.</p>`;
   wire(open);
+}
+
+function productsCard() {
+  const s = shopSummary(me.regimen);
+  const done = s.owned >= s.n;
+  return `<a class="td-card glass td-prod" href="products.html">
+    <p class="label">Your products · free</p>
+    <h3>${done ? "You have everything" : `${s.owned} of ${s.n} ready`}</h3>
+    <p class="muted">${done ? "Restock when something runs low." : `About CA$${Math.round(s.left)} left to buy. See exactly what to get and where.`}</p>
+    <i class="td-prod-bar" style="--p:${s.n ? (s.owned / s.n) * 100 : 0}%"></i>
+    <span class="td-prod-go">${done ? "View list" : "See what to buy"} <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg></span>
+  </a>`;
 }
 
 function inviteCard(plus, t) {

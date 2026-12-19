@@ -78,6 +78,16 @@ const KIND = { Cleanser: ["pump", "#e8f1fb"], "First cleanse": ["pump", "#eef0fb
 const icon = (step) => { const [k, bg] = KIND[step] || ["jar", "#eef2f7"]; return `<span class="pc-ic" style="--bg:${bg}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg></span>`; };
 const owned = () => { try { return JSON.parse(localStorage.getItem(OWN_KEY)) || []; } catch { return []; } };
 
+// Quick numbers for cards elsewhere (Today): how many products, how many owned, what's left to spend.
+export function shopSummary(regimen) {
+  let mode = "rec"; try { mode = localStorage.getItem(MODE_KEY) || "rec"; } catch { /* private mode */ }
+  const seen = new Set(), have = owned();
+  const items = [...regimen.am, ...regimen.pm].filter((s) => PRODUCTS[s.key] && !seen.has(s.key) && seen.add(s.key))
+    .map((s) => { const p = PRODUCTS[s.key], b = BUDGET[s.key]; return mode === "budget" && b ? (b === "skip" ? null : b) : p; }).filter(Boolean);
+  const got = items.filter((p) => have.includes(`${p.brand} ${p.name}`));
+  return { n: items.length, owned: got.length, left: items.reduce((t, p) => t + p.price, 0) - got.reduce((t, p) => t + p.price, 0) };
+}
+
 export function renderShop(el, regimen) {
   let mode = "rec";
   try { mode = localStorage.getItem(MODE_KEY) || "rec"; } catch { /* private mode */ }
@@ -146,6 +156,7 @@ export function renderShop(el, regimen) {
   el.querySelectorAll("[data-own]").forEach((b) => b.addEventListener("click", () => {
     const h = owned(), k = b.dataset.own;
     try { localStorage.setItem(OWN_KEY, JSON.stringify(h.includes(k) ? h.filter((x) => x !== k) : [...h, k])); } catch { /* private mode */ }
+    import("./sync.js").then((m) => m.pushSoon()).catch(() => {});
     renderShop(el, regimen);
   }));
   el.querySelector("#shopCopy").addEventListener("click", async (e) => {

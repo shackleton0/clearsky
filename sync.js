@@ -5,7 +5,7 @@ import { accountsOn, initAuth, onAuth, currentUser, userData, saveUserData } fro
 
 export const KEYS = {
   days: "clearsky.days.v1", prog: "clearsky.program.v1", trial: "clearsky.trial.v1",
-  checkins: "clearsky.checkins.v1", me: "clearsky.me.v1", intake: "clearsky.intake.v1",
+  checkins: "clearsky.checkins.v1", me: "clearsky.me.v1", intake: "clearsky.intake.v1", owned: "clearsky.owned.v1",
 };
 const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
@@ -45,6 +45,7 @@ export function merge(a = {}, b = {}) {
   return {
     days: mergeDays(a.days, b.days), prog: mergeProg(a.prog, b.prog), trial: mergeTrial(a.trial, b.trial),
     checkins: mergeCheckins(a.checkins, b.checkins), me: mergeMe(a.me, b.me), intake: a.intake || b.intake || null,
+    owned: (a.owned || b.owned) ? uniq(a.owned, b.owned) : null,
   };
 }
 

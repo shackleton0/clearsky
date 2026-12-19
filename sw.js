@@ -1,18 +1,20 @@
-// Offline support for the installed app. Pages load from the network when possible (so updates
-// show up right away) and fall back to the cached copy offline. Static files are cached as used.
-const CACHE = "clearsky-v1";
-const SHELL = ["index.html", "today.html", "start.html", "styles.css", "manifest.webmanifest", "icons/icon-192.png"];
-self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+// Offline + instant loading for the installed app. Our own files are served from the cache right
+// away and refreshed in the background, so the app opens instantly and updates on the next open.
+const CACHE = "clearsky-v2";
+const SHELL = ["today.html", "products.html", "start.html", "account.html", "pricing.html", "index.html", "styles.css",
+  "today.js", "products-page.js", "plan.js", "products.js", "programs.js", "snapshot.js", "barber.js", "engine.js", "sync.js", "auth.js",
+  "config.js", "lock.js", "aihair.js", "share.js", "pwa.js", "region.js", "manifest.webmanifest", "icons/icon-192.png"];
+self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (e) => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return; // never touch accounts, payments or models
-  if (req.mode === "navigate" || req.destination === "script" || req.destination === "style") {
-    e.respondWith(fetch(req).then((r) => { const c = r.clone(); caches.open(CACHE).then((x) => x.put(req, c)); return r; })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match("today.html"))));
-    return;
-  }
-  e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((r) => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then((x) => x.put(req, c)); } return r; })));
+  e.respondWith(caches.open(CACHE).then(async (c) => {
+    const hit = await c.match(req, { ignoreSearch: req.mode === "navigate" });
+    const net = fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit || c.match("today.html"));
+    if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+    return net;
+  }));
 });
