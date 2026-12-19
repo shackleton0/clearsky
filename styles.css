@@ -1994,3 +1994,50 @@ html.has-tabbar .qz-continue { bottom: calc(96px + env(safe-area-inset-bottom));
 .js .scan.in .scan-hud .keys circle { animation-delay: calc(1.35s + var(--t) * .4s); }
 .js .scan .scan-frame img { transition-duration: 1.2s, 1.2s; }
 .js .scan.in .c1 { transition-delay: 1.3s; } .js .scan.in .c2 { transition-delay: 1.42s; } .js .scan.in .c3 { transition-delay: 1.54s; }
+
+/* ================= Hero scan, refined ================= */
+.hero .scan-frame { border-radius: 28px; box-shadow: 0 0 0 1px rgba(255,255,255,.7), 0 1px 2px rgba(12,26,44,.04), 0 40px 80px -40px rgba(30,60,100,.38); }
+.hero .scan-frame::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(120% 80% at 50% 38%, transparent 55%, rgba(16,40,66,.16)), linear-gradient(180deg, transparent 70%, rgba(16,40,66,.10)); }
+.hero .scan-svg { z-index: 2; }
+/* mesh: just a whisper of the triangulation, crisp contours, a sparse point cloud */
+.hero .scan-mesh .tess { stroke: #fff; stroke-width: .6; }
+.js .hero .scan.in .scan-mesh .tess { animation: heroTess 1.6s ease .15s forwards !important; }
+@keyframes heroTess { 0% { stroke-opacity: 0; } 45% { stroke-opacity: .32; } 100% { stroke-opacity: .1; } }
+.hero .scan-mesh .cont { stroke: rgba(255,255,255,.82); stroke-width: 1; }
+.hero .scan-mesh .iris { stroke: rgba(191,226,255,.95); stroke-width: 1; }
+.hero .scan-mesh .dots circle { fill: #fff; r: 1.6px; }
+.hero .scan-mesh .dots circle:not(:nth-child(3n)) { display: none; }
+@keyframes dotIn { 0% { opacity: 0; transform: scale(0); } 40% { opacity: 1; transform: scale(2.2); } 100% { opacity: .7; transform: scale(1); } }
+.js .hero .scan.in .scan-mesh .dots circle { animation-name: dotIn !important; animation-iteration-count: 1 !important; animation-duration: .6s !important; }
+/* HUD: hairline corners, faint guides, landmark anchors with a soft halo */
+.hero .scan-hud .brackets { stroke: rgba(255,255,255,.9); stroke-width: 1.4; }
+.hero .scan-hud .axis { stroke: rgba(255,255,255,.55); stroke-width: 1; stroke-dasharray: 2 6; }
+.hero .scan-hud .dim { stroke: rgba(255,255,255,.55); stroke-width: 1; }
+.hero .scan-hud .keys circle { r: 3.2px; fill: #fff; stroke: rgba(91,151,216,.55); stroke-width: 5; paint-order: stroke; }
+/* sweep: a soft band of light with a fine leading edge, one pass only */
+.hero .scan-line { height: 30% !important; background: linear-gradient(180deg, rgba(191,226,255,0) 0%, rgba(191,226,255,.14) 70%, rgba(255,255,255,.38) 100%) !important;
+  box-shadow: none !important; border: 0 !important; border-bottom: 1px solid rgba(255,255,255,.95) !important; mix-blend-mode: screen; z-index: 3; }
+.hero .scan-line::before, .hero .scan-line::after { display: none !important; }
+.js .hero .scan.in .scan-line { animation: heroSweep 1.25s cubic-bezier(.45,.05,.3,1) .15s forwards !important; }
+@keyframes heroSweep { 0% { top: -30%; opacity: 1; } 85% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+/* status tag */
+.hero .scan-tag { z-index: 4; padding: 6px 11px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .62rem; font-weight: 400; letter-spacing: .02em; background: rgba(255,255,255,.7); box-shadow: 0 0 0 1px rgba(255,255,255,.8); }
+/* readouts: compact glass labels joined to the face by a hairline */
+.hero .chip { padding: 10px 14px; --r: 14px; border-radius: 14px; animation: none; background: rgba(255,255,255,.8); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+  border: 1px solid rgba(255,255,255,.95); box-shadow: 0 1px 1px rgba(12,26,44,.04), 0 14px 30px -18px rgba(12,26,44,.4); }
+.hero .chip::before { display: none; }
+.hero .chip .label { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .56rem; letter-spacing: .08em; color: #5a7896; margin-bottom: 3px; }
+.hero .chip strong { font-family: var(--sans); font-size: 1.22rem; font-weight: 400; letter-spacing: -.02em; }
+.hero .chip::after { content: ""; position: absolute; top: 50%; width: 44px; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,.95), rgba(255,255,255,.4)); }
+.hero .chip.c1::after, .hero .chip.c3::after { left: 100%; }
+.hero .chip.c2::after { right: 100%; background: linear-gradient(270deg, rgba(255,255,255,.95), rgba(255,255,255,.4)); }
+.hero .chip > i.tip { display: none; }
+.hero .scan .c1 { top: 31%; left: -12%; } .hero .scan .c2 { top: 52%; right: -13%; } .hero .scan .c3 { bottom: 14%; left: -9%; }
+@media (max-width: 760px) {
+  .hero .chip { padding: 7px 10px; border-radius: 12px; } .hero .chip strong { font-size: .95rem; } .hero .chip .label { font-size: .48rem; }
+  .hero .chip::after { width: 18px; }
+  .hero .scan .c1 { top: 30%; left: -22%; } .hero .scan .c2 { top: 52%; right: -24%; } .hero .scan .c3 { bottom: 12%; left: -20%; }
+}
+.hero .chip::after { height: 1px; background: linear-gradient(90deg, rgba(79,127,174,.55), rgba(79,127,174,0)) !important; }
+.hero .chip.c2::after { background: linear-gradient(270deg, rgba(79,127,174,.55), rgba(79,127,174,0)) !important; }
