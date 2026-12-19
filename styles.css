@@ -1492,3 +1492,30 @@ body.ringlight .cam-hint { background: rgba(10,20,34,.55); }
   .td-compare[hidden] + .td-ph-grid { grid-column: 1 / -1; }
   .td-photos > .td-lock { grid-row: 1 / 99; }
 }
+.td-fine a { color: #3f7fc4; }
+
+/* ---------- Budget toggle (What to buy) ---------- */
+.shop-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 14px; }
+.shop-mode button { padding: 9px 18px; border-radius: 999px; border: 1px solid rgba(79,127,174,.22); background: rgba(255,255,255,.85); font: inherit; font-size: .88rem; color: var(--ink-2); cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.shop-mode button[aria-checked="true"] { background: #5b97d8; border-color: #5b97d8; color: #fff; }
+.shop-mode span { font-size: .86rem; color: var(--ink-3); }
+.shop-budget { font-style: normal; color: #3f7fc4; }
+.shop-skip .shop-name { color: var(--ink-3); }
+.td-invite h3 { font-size: 1.25rem; font-weight: 400; letter-spacing: -.02em; margin: 4px 0 6px; }
+.td-invite .muted { font-size: .92rem; margin: 0 0 14px; }
+.td-install { display: flex; align-items: center; gap: 16px; margin: 0 0 18px; padding: 14px 18px; border-radius: 20px; position: relative; }
+.td-install[hidden] { display: none; }
+.td-install img { border-radius: 12px; flex: none; }
+.td-install div { display: grid; gap: 2px; flex: 1; padding-right: 20px; }
+.td-install b { font-weight: 500; }
+.td-install span { font-size: .9rem; color: var(--ink-2); }
+.td-install svg { width: 14px; height: 14px; vertical-align: -2px; fill: none; stroke: #3f7fc4; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.td-install-x { position: absolute; top: 6px; right: 10px; border: 0; background: none; font-size: 1.2rem; color: var(--ink-3); cursor: pointer; }
+.report-tools { flex-wrap: wrap; }
+@media (max-width: 560px) {
+  .report-tools { gap: 8px; }
+  .report-tools .confidence { padding: 10px 16px; }
+  .shop-hero-buy { flex-wrap: wrap; }
+  .shop-hero-buy .btn { flex: 1 1 auto; text-align: center; }
+  .td-trial { border-radius: 18px; flex-wrap: wrap; padding: 10px 14px; }
+}

@@ -15,6 +15,14 @@ export const currentPlan = () => plan;
 export const currentProfile = () => profile;
 export const isRecovering = () => recovering;
 export const hasAccess = () => plan !== "free";
+// Small per-user data (progress sync) lives in the account's user metadata: no extra table needed.
+export const userData = (k) => user?.user_metadata?.[k];
+export async function saveUserData(k, v) {
+  const c = await client();
+  const { data, error } = await c.auth.updateUser({ data: { [k]: v } });
+  if (error) throw error;
+  if (data?.user) user = data.user;
+}
 export const onAuth = (f) => { subs.add(f); return () => subs.delete(f); };
 export const displayName = (u = user) => profile?.full_name || u?.user_metadata?.full_name || (u?.email || "").split("@")[0] || "Account";
 export const planLabel = (p = plan) => (p === "free" ? "Free" : p[0].toUpperCase() + p.slice(1));

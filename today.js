@@ -8,13 +8,16 @@ import { loadMe } from "./snapshot.js";
 import { premium } from "./lock.js";
 import { showFull } from "./barber.js";
 import { accountsOn, initAuth, mountNavAccount, onAuth } from "./auth.js";
+import { shareInvite } from "./share.js";
+import { onInstallable, isStandalone, isIOS } from "./pwa.js";
+import { pushSoon, syncing } from "./sync.js";
 
 const root = document.getElementById("today");
 const DAY = 864e5, TRIAL_DAYS = 7;
 const K = { days: "clearsky.days.v1", prog: "clearsky.program.v1", trial: "clearsky.trial.v1", checkins: "clearsky.checkins.v1" };
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } pushSoon(); };
 const sod = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const dk = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const between = (a, b) => Math.round((sod(b) - sod(a)) / DAY);
@@ -23,14 +26,16 @@ const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12"
 const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
 
-const me = loadMe();
+let me = loadMe();
 
 // ---------- Access ----------
 function trial() {
   let t = get(K.trial, null);
-  if (!t && me) { t = { start: Date.now() }; put(K.trial, t); }
-  const left = t ? Math.max(0, TRIAL_DAYS - between(t.start, Date.now())) : TRIAL_DAYS;
-  return { left };
+  const invited = (() => { try { return localStorage.getItem("clearsky.invited.v1") === "1"; } catch { return false; } })();
+  if (!t && me) { t = { start: Date.now(), invited }; put(K.trial, t); }
+  const total = TRIAL_DAYS + (t?.invited ? 7 : 0) + (t?.bonus || 0);
+  const left = t ? Math.max(0, total - between(t.start, Date.now())) : total;
+  return { left, total, shared: !!t?.shared, invited: !!t?.invited };
 }
 const access = () => premium() || trial().left > 0;
 
@@ -77,7 +82,8 @@ function render() {
         <div><b>${st.n}</b><span>day streak</span><small>Best: ${st.best} · Week ${week()} of your plan</small></div>
       </div>
     </header>
-    ${plus ? "" : open ? `<p class="td-trial"><span>Free preview</span>${t.left} day${t.left === 1 ? "" : "s"} left to try everything on this page.</p>` : ""}
+    ${plus ? "" : open ? `<p class="td-trial"><span>Free preview</span>${t.left} day${t.left === 1 ? "" : "s"} left to try everything on this page.${t.invited ? " (2 weeks, thanks to your invite)" : ""}</p>` : ""}
+    <div class="td-install glass" id="tdInstall" hidden></div>
     <div class="td-grid">
       <section class="td-card glass td-routine ${open ? "" : "is-locked"}">
         <header><p class="label">Your routine</p><h2>Today's steps</h2></header>
@@ -89,12 +95,43 @@ function render() {
       <div class="td-side">
         <section class="td-card glass td-program ${open ? "" : "is-locked"}">${program()}${open ? "" : lockCard("Daily programs", "A small task each day for 30 days: clearer skin, sharper habits, your best cut.")}</section>
         <section class="td-card glass td-score">${score()}</section>
+        ${inviteCard(plus, t)}
         ${me.barber ? `<section class="td-card glass td-barber"><p class="label">Your cut · free</p><h3>${esc(me.barber.name)}</h3><p class="muted">${esc(me.barber.sides)}</p><button type="button" class="btn btn-ink btn-sm" data-show-barber>Show at the barber</button></section>` : ""}
       </div>
       <section class="td-card glass td-photos ${open ? "" : "is-locked"}" id="photos">${photosShell()}${open ? "" : lockCard("See your progress", "Same-angle photos with a before-and-after slider. They never leave your phone.")}</section>
     </div>
-    <p class="td-fine">Everything on this page is saved in this browser only. Not medical advice: if spots are painful, deep or scarring, see a doctor.</p>`;
+    <p class="td-fine">${syncing() ? "Your progress is saved to your account and syncs across devices. Photos stay on this device." : `Saved in this browser only. <a href="account.html?next=today.html">Sign in</a> to keep your progress on any device.`} Not medical advice: if spots are painful, deep or scarring, see a doctor.</p>`;
   wire(open);
+}
+
+function inviteCard(plus, t) {
+  const bonus = !plus && !t.shared;
+  return `<section class="td-card glass td-invite">
+    <p class="label">Invite a friend</p>
+    <h3>${bonus ? "Get 7 more free days" : "Share Clearsky"}</h3>
+    <p class="muted">${bonus ? "Send Clearsky to a friend and your free preview gets a week longer. They get two free weeks instead of one." : "Your friend gets two free weeks of Today instead of one."}</p>
+    <button type="button" class="btn btn-glass btn-sm" data-invite>Send invite link</button>
+  </section>`;
+}
+
+const INSTALL_KEY = "clearsky.installcard.v1";
+function installCard() {
+  const el = root.querySelector("#tdInstall");
+  if (!el || isStandalone()) return;
+  try { if (localStorage.getItem(INSTALL_KEY) === "hide") return; } catch { /* private mode */ }
+  const icon = '<img src="icons/icon-192.png" alt="" width="48" height="48">';
+  const close = '<button type="button" class="td-install-x" aria-label="Hide">×</button>';
+  const show = (body) => {
+    el.innerHTML = `${icon}<div>${body}</div>${close}`; el.hidden = false;
+    el.querySelector(".td-install-x").onclick = () => { el.hidden = true; try { localStorage.setItem(INSTALL_KEY, "hide"); } catch { /* private mode */ } };
+  };
+  if (isIOS()) return show(`<b>Put Clearsky on your home screen</b><span>Tap the Share button <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M5 5l3-3 3 3M3 8v5h10V8"/></svg> in Safari, then <b>Add to Home Screen</b>. It opens like an app.</span>`);
+  onInstallable((ev) => {
+    show(`<b>Install Clearsky</b><span>Open your routine in one tap, like an app.</span>`);
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-ink btn-sm"; b.textContent = "Install";
+    b.onclick = async () => { ev.prompt(); const r = await ev.userChoice.catch(() => null); if (r?.outcome === "accepted") el.hidden = true; };
+    el.querySelector("div").after(b);
+  });
 }
 
 function ring(n) {
@@ -155,6 +192,14 @@ function empty() {
 }
 
 function wire(open) {
+  installCard();
+  root.querySelector("[data-invite]")?.addEventListener("click", async (e) => {
+    const b = e.currentTarget, ok = await shareInvite();
+    if (!ok) return;
+    const t = get(K.trial, null);
+    if (t && !t.shared && !premium()) { put(K.trial, { ...t, shared: true, bonus: (t.bonus || 0) + 7 }); render(); }
+    else b.textContent = ok === "copied" ? "Link copied" : "Sent";
+  });
   root.querySelector("[data-show-barber]")?.addEventListener("click", () => {
     const b = me.barber, card = document.createElement("article");
     card.className = "bc-card";
@@ -173,7 +218,7 @@ function wire(open) {
     const p = get(K.prog, null), n = +e.currentTarget.dataset.task;
     p.done = (p.done || []).includes(n) ? p.done.filter((x) => x !== n) : [...(p.done || []), n]; put(K.prog, p); render();
   });
-  root.querySelector(".td-switch")?.addEventListener("click", () => { localStorage.removeItem(K.prog); render(); });
+  root.querySelector(".td-switch")?.addEventListener("click", () => { put(K.prog, null); localStorage.removeItem(K.prog); render(); });
   photos();
 }
 
@@ -244,5 +289,6 @@ async function photos() {
 }
 
 // ---------- Boot ----------
+window.addEventListener("clearsky:synced", () => { me = loadMe(); render(); });
 render();
 if (accountsOn()) { mountNavAccount(); onAuth(render); initAuth().then(render); }

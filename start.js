@@ -1,12 +1,13 @@
+import { pushSoon } from "./sync.js";
 // Get started: a few questions that tune the analysis before the scan. Answers are kept in this
-// browser (localStorage) and read by app.js; nothing here is sent anywhere.
+// browser (localStorage) and read by app.js. If you are signed in they also sync to your account.
 import { CONFIG } from "./config.js";
 
 export const INTAKE_KEY = "clearsky.intake.v1";
 const stage = document.getElementById("qzStage"), bar = document.getElementById("qzBar"), back = document.getElementById("qzBack");
 const load = () => { try { return JSON.parse(localStorage.getItem(INTAKE_KEY)) || {}; } catch { return {}; } };
 const answers = load();
-const save = () => { try { localStorage.setItem(INTAKE_KEY, JSON.stringify({ ...answers, at: Date.now() })); } catch { /* private mode */ } };
+const save = () => { try { localStorage.setItem(INTAKE_KEY, JSON.stringify({ ...answers, at: Date.now() })); } catch { /* private mode */ } pushSoon(); };
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 const STEPS = [

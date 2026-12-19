@@ -2,6 +2,7 @@
 // next step unlocks. Only skin readings go into the score: they change with care, face geometry doesn't.
 // History is a few numbers per scan in localStorage. No photos are kept.
 import { premium } from "./lock.js";
+import { pushSoon } from "./sync.js";
 
 const KEY = "clearsky.checkins.v1";
 const DAY = 864e5;
@@ -69,7 +70,7 @@ function load() {
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.entries)) return d; } catch { /* empty or blocked */ }
   return { focus: null, entries: [] };
 }
-function save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; } }
+function save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); pushSoon(); return true; } catch { return false; } }
 
 // ---------- Weekly step ----------
 // Free: one steady step for the focus. Plus: the step changes with the program week and with

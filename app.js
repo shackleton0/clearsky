@@ -12,6 +12,7 @@ import { drawOverlay, addChips, clearOverlay, addHairTint } from "./stageoverlay
 import { SPARSE, CONT } from "./meshdata.js";
 import { renderBarber } from "./barber.js";
 import { saveSnapshot } from "./snapshot.js";
+import { shareResults } from "./share.js";
 import { CONFIG } from "./config.js";
 import { analyzeHair, maskImage, SEG_MODEL, LENGTHS, TEXTURES } from "./hair.js";
 
@@ -421,6 +422,7 @@ function renderRecommendations(r) {
   try { if (r.source && CONFIG.hairAiEndpoint) initAiHair($("aiHair"), r.source.img, rep, r.source.lm, r, stylePref); } catch (e) { console.error(e); }
   try { renderBarber($("barber"), rep, r); } catch (e) { console.error(e); }
   saveSnapshot(r, rep);
+  const shareBtn = $("shareBtn"); if (shareBtn) shareBtn.onclick = () => shareResults(rep, shareBtn).catch(console.error);
   $("shapeName").textContent = rep.shape.name;
   $("shapePath").setAttribute("d", rep.shape.path);
   $("summary").textContent = rep.summary;

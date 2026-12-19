@@ -32,3 +32,24 @@ export function buyUrl(p) {
   if (p.asin) return `https://www.amazon.ca/dp/${p.asin}${tag ? `?tag=${tag}` : ""}`;
   return `https://www.amazon.ca/s?k=${encodeURIComponent(`${p.brand} ${p.name}`)}${tag ? `&tag=${tag}` : ""}`;
 }
+
+// Budget swaps: a cheaper drugstore pick that does the same job, for each step. "skip" means the
+// step is optional and fine to leave out if money is tight. Prices are rough CAD estimates.
+export const BUDGET = {
+  cleanser_sa:       { brand: "Neutrogena", name: "Oil-Free Acne Wash", price: 11 },
+  cleanser_gentle:   { brand: "Cetaphil", name: "Gentle Skin Cleanser", price: 15 },
+  cleanser_cream:    { brand: "Simple", name: "Kind to Skin Moisturising Facial Wash", price: 9 },
+  cleanser_gelcream: { brand: "Life Brand", name: "Gentle Skin Cleanser", price: 9 },
+  centella:          "skip",
+  vitc:              { brand: "The Ordinary", name: "Ascorbyl Glucoside Solution 12%", price: 18 },
+  eye_peptide:       { brand: "The Ordinary", name: "Caffeine Solution 5% + EGCG", price: 12 },
+  moist_gel:         { brand: "The Ordinary", name: "Natural Moisturizing Factors + HA", price: 11 },
+  moist_lotion:      { brand: "The Ordinary", name: "Natural Moisturizing Factors + HA", price: 11 },
+  moist_ceramide:    { brand: "Life Brand", name: "Moisturizing Cream", price: 11 },
+  spf_mineral:       { brand: "Neutrogena", name: "Sheer Zinc Face SPF 50", price: 20 },
+  spf_sheer:         { brand: "Ombrelle", name: "Ultra Light Advanced Lotion SPF 50", price: 18 },
+  retinoid_strong:   { brand: "The Ordinary", name: "Retinol 0.5% in Squalane", price: 13 },
+  retinal:           { brand: "The Ordinary", name: "Retinal 0.2% Emulsion", price: 25 },
+  retinol:           { brand: "The Ordinary", name: "Retinol 0.2% in Squalane", price: 11 },
+  bha:               { brand: "The Ordinary", name: "Salicylic Acid 2% Solution", price: 11 },
+};

@@ -1,5 +1,5 @@
 // "Your plan" and "Products" blocks, built from the regimen in engine.js.
-import { PRODUCTS, buyUrl } from "./products.js";
+import { PRODUCTS, BUDGET, buyUrl } from "./products.js";
 import { CONFIG } from "./config.js";
 
 
@@ -66,18 +66,32 @@ const WHY_FIRST = {
   spf_sheer: "If you buy one thing, buy this. Daily SPF prevents more visible ageing than any other product.",
 };
 
+const MODE_KEY = "clearsky.shopmode.v1";
 export function renderShop(el, regimen) {
+  let mode = "rec";
+  try { mode = localStorage.getItem(MODE_KEY) || "rec"; } catch { /* private mode */ }
   const seen = new Set();
-  const items = [...regimen.am, ...regimen.pm]
+  const all = [...regimen.am, ...regimen.pm]
     .filter((s) => PRODUCTS[s.key] && !seen.has(s.key) && seen.add(s.key))
-    .map((s) => ({ key: s.key, week: s.week, ...PRODUCTS[s.key] }));
+    .map((s) => {
+      const p = { key: s.key, week: s.week, ...PRODUCTS[s.key] }, b = BUDGET[s.key];
+      if (mode !== "budget" || !b) return p;
+      return b === "skip" ? { ...p, skip: true } : { ...p, ...b, asin: "", budget: true };
+    });
+  const items = all.filter((p) => !p.skip), skipped = all.filter((p) => p.skip);
   const heroIdx = Math.max(0, items.findIndex((p) => p.key.startsWith("spf_")));
   const hero = items[heroIdx];
   const rest = items.filter((_, i) => i !== heroIdx).sort((a, b) => a.week - b.week);
   const total = items.reduce((t, p) => t + p.price, 0);
   const link = (p, cls, label) => `<a class="${cls}" href="${buyUrl(p)}" target="_blank" rel="noopener sponsored">${label}</a>`;
 
+  const saving = mode === "budget" ? [...regimen.am, ...regimen.pm].filter((s, i, a) => PRODUCTS[s.key] && a.findIndex((x) => x.key === s.key) === i).reduce((t, s) => t + PRODUCTS[s.key].price, 0) - total : 0;
   el.innerHTML = `
+    <div class="shop-mode" role="radiogroup" aria-label="Product picks">
+      <button type="button" role="radio" aria-checked="${mode !== "budget"}" data-mode="rec">Recommended</button>
+      <button type="button" role="radio" aria-checked="${mode === "budget"}" data-mode="budget">Budget</button>
+      <span>${mode === "budget" ? `Cheaper drugstore picks that do the same job.${saving > 0 ? ` You save about ${money(saving)}.` : ""}` : "The best pick for each step."}</span>
+    </div>
     <article class="shop-hero">
       <div>
         <p class="shop-kicker">Start here</p>
@@ -90,9 +104,15 @@ export function renderShop(el, regimen) {
       ${rest.map((p) => `
         <li>
           <span class="shop-step">${esc(p.step)}<small>${p.week > 1 ? `Week ${p.week}` : "Now"}</small></span>
-          <span class="shop-name"><small>${esc(p.brand)}</small>${esc(p.name)}</span>
+          <span class="shop-name"><small>${esc(p.brand)}${p.budget ? ' · <i class="shop-budget">Budget</i>' : ""}</small>${esc(p.name)}</span>
           <span class="shop-price">≈ ${money(p.price)}</span>
           ${link(p, "shop-buy", "Buy")}
+        </li>`).join("")}
+      ${skipped.map((p) => `
+        <li class="shop-skip">
+          <span class="shop-step">${esc(p.step)}<small>Optional</small></span>
+          <span class="shop-name"><small>Skip it for now</small>Your plan works without this step.</span>
+          <span class="shop-price">$0</span><span></span>
         </li>`).join("")}
     </ul>
     <div class="shop-total">
@@ -101,6 +121,10 @@ export function renderShop(el, regimen) {
     </div>
     <p class="shop-note">Prices are estimates.${CONFIG.amazonTag ? " As an Amazon Associate, Clearsky earns from qualifying purchases." : ""}</p>`;
 
+  el.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
+    try { localStorage.setItem(MODE_KEY, b.dataset.mode); } catch { /* private mode */ }
+    renderShop(el, regimen);
+  }));
   el.querySelector("#shopCopy").addEventListener("click", async (e) => {
     const list = items.map((p) => `- ${p.step}: ${p.brand} ${p.name} (≈ ${money(p.price)}) ${buyUrl(p)}`).join("\n");
     try { await navigator.clipboard.writeText("My Clearsky products\n" + list); e.target.textContent = "Copied"; }
