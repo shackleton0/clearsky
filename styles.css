@@ -2070,3 +2070,28 @@ html.has-tabbar .qz-continue { bottom: calc(96px + env(safe-area-inset-bottom));
 .stage-done { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .7rem !important; font-weight: 400 !important; padding: 7px 12px 7px 8px !important; }
 .stage.done::after { animation: doneSoft 1s ease-out !important; }
 @keyframes doneSoft { 0% { background: rgba(255,255,255,.22); } 100% { background: transparent; } }
+
+/* ================= Scan stage, empty state ================= */
+.stage { background: radial-gradient(90% 70% at 50% 35%, #eef6fd 0%, #d9e9f8 55%, #c6dcf2 100%) !important; }
+.stage-empty .face-guide { display: none; }
+.stage-empty .stage-pill { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .66rem; font-weight: 400; padding: 6px 11px; background: rgba(255,255,255,.72); box-shadow: 0 0 0 1px rgba(255,255,255,.9); }
+.se-c { position: absolute; width: 22px; height: 22px; border: 1.4px solid rgba(255,255,255,.95); opacity: .9; }
+.se-c.tl { top: 8%; left: 10%; border-right: 0; border-bottom: 0; border-radius: 10px 0 0 0; }
+.se-c.tr { top: 8%; right: 10%; border-left: 0; border-bottom: 0; border-radius: 0 10px 0 0; }
+.se-c.bl { bottom: 8%; left: 10%; border-right: 0; border-top: 0; border-radius: 0 0 0 10px; }
+.se-c.br { bottom: 8%; right: 10%; border-left: 0; border-top: 0; border-radius: 0 0 10px 0; }
+.se-head { width: 62%; max-width: 320px; overflow: visible; margin-top: 6%; }
+.se-oval { fill: none; stroke: rgba(255,255,255,.95); stroke-width: 1.2; stroke-dasharray: 3 5; }
+.se-sil { fill: rgba(255,255,255,.14); stroke: rgba(255,255,255,.75); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+.se-sil + .se-sil { fill: none; }
+.se-pts circle { fill: #fff; stroke: rgba(91,151,216,.45); stroke-width: 5; paint-order: stroke; opacity: 0; animation: sePt 3.2s ease-in-out infinite; }
+.se-pts circle:nth-child(2) { animation-delay: .15s; } .se-pts circle:nth-child(3) { animation-delay: .3s; } .se-pts circle:nth-child(4) { animation-delay: .45s; }
+.se-pts circle:nth-child(5) { animation-delay: .6s; } .se-pts circle:nth-child(6) { animation-delay: .75s; } .se-pts circle:nth-child(7) { animation-delay: .9s; }
+.se-pts circle:nth-child(8) { animation-delay: 1.05s; } .se-pts circle:nth-child(9) { animation-delay: 1.2s; }
+@keyframes sePt { 0%, 100% { opacity: 0; } 25%, 70% { opacity: 1; } }
+.se-sweep { position: absolute; left: 0; right: 0; top: -30%; height: 30%; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,.18) 70%, rgba(255,255,255,.45)); border-bottom: 1px solid rgba(255,255,255,.9);
+  animation: shSweep 3.2s cubic-bezier(.45,.05,.3,1) infinite; }
+.stage-empty .stage-hint { margin-top: 18px; font-size: .86rem; color: rgba(12,26,44,.55); }
+@media (prefers-reduced-motion: reduce) { .se-sweep { display: none; } .se-pts circle { opacity: 1; animation: none; } }
+.stage-empty .se-c { display: none; }
