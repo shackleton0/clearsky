@@ -1953,3 +1953,29 @@ html.has-tabbar .qz-continue { bottom: calc(96px + env(safe-area-inset-bottom));
 .lp-login { color: rgba(15,34,54,.7); } .lp-login:hover { color: #0f2236; }
 @media (max-width: 860px), (max-aspect-ratio: 1/1) { .lp-face-in { width: 100%; aspect-ratio: auto; } }
 .lp-face { width: auto; max-width: none; }
+
+/* ---------- Home on phones: face first, compact ---------- */
+@media (max-width: 760px) {
+  .hero { padding-top: 96px; gap: 8px; min-height: auto; }
+  .hero-visual { order: -1; padding: 0 0 18px !important; }
+  .hero .scan { width: min(250px, 66%); }
+  .hero .scan-frame { border-radius: 26px; }
+  .hero .scan-tag { left: 10px; top: 10px; padding: 5px 10px; font-size: .62rem; }
+  .hero .chip { padding: 7px 11px; --r: 14px; }
+  .hero .chip .label { font-size: .5rem; margin-bottom: 2px; }
+  .hero .chip strong { font-size: .98rem; gap: 6px; }
+  .hero .chip .dot { width: 10px; height: 10px; }
+  .hero .scan .c1 { top: 16%; left: -24%; } .hero .scan .c2 { top: 50%; right: -26%; } .hero .scan .c3 { bottom: 8%; left: -22%; }
+  .hero h1 { font-size: clamp(2.6rem, 11vw, 3.4rem); margin-bottom: 18px; }
+  .hero .lede { margin-bottom: 24px; }
+  .hero-stats { margin-top: 28px; }
+}
+
+/* ---------- Small Get the app pill (bottom right) ---------- */
+.app-banner { left: auto !important; right: 14px !important; bottom: calc(14px + env(safe-area-inset-bottom)) !important; gap: 8px !important;
+  padding: 6px 6px 6px 6px !important; border-radius: 999px !important; cursor: pointer;
+  background: rgba(255,255,255,.75) !important; -webkit-backdrop-filter: blur(18px) saturate(1.7) !important; backdrop-filter: blur(18px) saturate(1.7) !important;
+  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255,255,255,.7), 0 12px 28px -14px rgba(12,26,44,.45) !important; }
+.app-banner img { width: 28px; height: 28px; border-radius: 9px !important; }
+.app-banner b { font-size: .82rem !important; padding-right: 2px; }
+.app-banner button { width: 24px; height: 24px; padding: 0 !important; display: grid; place-items: center; border-radius: 50% !important; font-size: 1rem !important; background: rgba(12,26,44,.06) !important; }

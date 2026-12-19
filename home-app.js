@@ -17,9 +17,9 @@ const KEY = "clearsky.appbanner.v1";
 let hidden = false; try { hidden = localStorage.getItem(KEY) === "hide"; } catch { /* private mode */ }
 if (!isStandalone() && !hidden && matchMedia("(max-width: 760px)").matches) {
   const b = document.createElement("div");
-  b.className = "app-banner";
-  b.innerHTML = `<img src="icons/icon-192.png" alt="" width="40" height="40"><span><b>Get the Clearsky app</b><small>Free · installs from this site</small></span><a class="btn btn-ink btn-sm" href="#app">How</a><button type="button" aria-label="Hide">×</button>`;
+  b.className = "app-banner"; b.setAttribute("role", "button"); b.tabIndex = 0;
+  b.innerHTML = `<img src="icons/icon-192.png" alt="" width="28" height="28"><b>Get the app</b><button type="button" aria-label="Hide">×</button>`;
+  b.onclick = (e) => { if (e.target.closest("button")) return; import("./appsheet.js").then((m) => m.openAppSheet()); };
   b.querySelector("button").onclick = () => { b.remove(); try { localStorage.setItem(KEY, "hide"); } catch { /* private mode */ } };
-  b.querySelector("a").onclick = () => setTimeout(() => b.remove(), 300);
-  setTimeout(() => document.body.append(b), 2500);
+  setTimeout(() => document.body.append(b), 1800);
 }
