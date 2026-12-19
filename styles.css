@@ -2095,3 +2095,28 @@ html.has-tabbar .qz-continue { bottom: calc(96px + env(safe-area-inset-bottom));
 .stage-empty .stage-hint { margin-top: 18px; font-size: .86rem; color: rgba(12,26,44,.55); }
 @media (prefers-reduced-motion: reduce) { .se-sweep { display: none; } .se-pts circle { opacity: 1; animation: none; } }
 .stage-empty .se-c { display: none; }
+
+/* ================= Scan stage, empty state v2: example portrait ================= */
+.stage-empty { padding: 0 !important; justify-content: flex-end !important; }
+.se-ghost { position: absolute !important; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block !important; z-index: 0;
+  filter: grayscale(.35) brightness(1.08) contrast(.92); opacity: .5; }
+.stage-empty::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(223,236,249,.25) 0%, rgba(223,236,249,.1) 45%, rgba(214,231,247,.85) 100%); }
+.se-mesh { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.se-mesh .cont { fill: none; stroke: rgba(255,255,255,.9); stroke-width: 1.2; stroke-dasharray: 2000; stroke-dashoffset: 2000; animation: seDraw 2.4s cubic-bezier(.4,.1,.2,1) .2s forwards; }
+.se-mesh .iris { fill: none; stroke: rgba(191,226,255,.9); stroke-width: 1.1; opacity: 0; animation: seFade .6s ease 1.6s forwards; }
+.se-mesh .se-dots circle { fill: #fff; opacity: 0; animation: seFade .5s ease forwards; }
+.se-mesh .se-dots circle:nth-child(4n+1) { animation-delay: .6s; } .se-mesh .se-dots circle:nth-child(4n+2) { animation-delay: .9s; }
+.se-mesh .se-dots circle:nth-child(4n+3) { animation-delay: 1.2s; } .se-mesh .se-dots circle:nth-child(4n) { animation-delay: 1.5s; }
+.se-mesh .keys circle { r: 4px; fill: #fff; stroke: rgba(91,151,216,.5); stroke-width: 7; paint-order: stroke; opacity: 0; animation: seFade .5s ease 2s forwards, seBreathe 3.6s ease-in-out 2.6s infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes seDraw { to { stroke-dashoffset: 0; } }
+@keyframes seFade { to { opacity: .8; } }
+@keyframes seBreathe { 50% { transform: scale(1.35); } }
+.stage-empty .se-sweep { z-index: 3; animation-duration: 3.6s; }
+.stage-empty .stage-pill { z-index: 4; }
+.se-card { position: relative; z-index: 4; display: flex; align-items: center; gap: 12px; margin: 0 16px 16px; padding: 12px 16px 12px 12px; border-radius: 18px; text-align: left; width: calc(100% - 32px); box-sizing: border-box;
+  background: rgba(255,255,255,.78); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); border: 1px solid rgba(255,255,255,.95); box-shadow: 0 14px 30px -18px rgba(12,26,44,.45); }
+.se-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #5b97d8; }
+.se-ic svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
+.se-card div { display: grid; gap: 1px; } .se-card b { font-weight: 500; font-size: .95rem; color: var(--ink); } .se-card small { font-size: .8rem; color: var(--ink-3); }
+@media (prefers-reduced-motion: reduce) { .se-mesh .cont { stroke-dashoffset: 0; animation: none; } .se-mesh * { opacity: .8 !important; animation: none !important; } }
