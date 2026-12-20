@@ -2149,3 +2149,28 @@ html.has-tabbar .qz-continue { bottom: calc(96px + env(safe-area-inset-bottom));
 .stage-empty .stage-pill { display: none; }
 .se-oval2 { width: 46%; aspect-ratio: 3 / 4; border-radius: 50%; border: 1px solid rgba(63,127,196,.28); }
 .se-line { margin: 22px 0 0; font-size: .86rem; color: rgba(12,26,44,.42); }
+
+/* ---- Body: whole-body habits and daily workout (Today) ---- */
+.td-stat-sub { display: block; font-size: .72rem; color: var(--ink-3); margin-top: 2px; }
+.bd { margin-bottom: 18px; }
+.bd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.bd-pill { flex: none; padding: 7px 13px; border-radius: 999px; background: #eef5fc; color: #2f6aa6; font-size: .8rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.bd-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.bd-week { margin-top: 20px; display: grid; gap: 6px; }
+.bd-row { display: grid; grid-template-columns: minmax(96px, 9rem) repeat(7, 1fr); gap: 6px; align-items: center; }
+.bd-row span { font-size: .78rem; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bd-row-h b { font-size: .7rem; font-weight: 500; color: var(--ink-3); text-align: center; }
+.bd-row-h b.now { color: #2f6aa6; }
+.bd-row i { height: 14px; border-radius: 5px; background: rgba(79,127,174,.1); transition: background .2s var(--ease); }
+.bd-row i.on { background: #5b97d8; }
+.wo h2 { margin-bottom: 4px; }
+.wo-what { margin: 0 0 14px; font-size: .9rem; }
+.wo-list { list-style: none; counter-reset: wo; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.wo-list li { counter-increment: wo; display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 14px; background: rgba(255,255,255,.85); border: 1px solid rgba(12,26,44,.06); }
+.wo-list li::before { content: counter(wo); flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #eef5fc; color: #2f6aa6; font-size: .78rem; font-weight: 600; }
+.wo-list li div { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.wo-list li b { font-weight: 500; }
+.wo-list li small { color: var(--ink-3); font-size: .8rem; }
+.wo-list li > span { flex: none; font-family: var(--mono, monospace); font-size: .82rem; color: var(--ink-2); text-align: right; }
+.wo-fine { margin: 12px 0 0; font-size: .78rem; color: var(--ink-3); line-height: 1.5; }
+@media (max-width: 560px) { .bd-row { grid-template-columns: 76px repeat(7, 1fr); gap: 4px; } .bd-list { grid-template-columns: 1fr; } }

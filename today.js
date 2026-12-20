@@ -1,5 +1,5 @@
-// Today: the page people come back to. Daily routine with streaks, a 30-day program,
-// progress photos and the skin score trend. Everything is stored in this browser only.
+// Today: the page people come back to. Whole-body wellness: skin routine with streaks, body habits,
+// a 10-minute daily workout, a 30-day program, progress photos and the skin score trend. Everything is stored in this browser only.
 // Free: 7-day preview from the first visit, then Plus. The barber card stays free.
 import { CONFIG } from "./config.js";
 import { PRODUCTS } from "./products.js";
@@ -14,6 +14,7 @@ import { analyse, factOfDay, greeting } from "./insights.js";
 import { shareInvite } from "./share.js";
 import { onInstallable, isStandalone, isIOS } from "./pwa.js";
 import { pushSoon, syncing } from "./sync.js";
+import { bodyHTML, workoutHTML, wireBody, bodyToday, bodyDay, strengthWeek } from "./body.js";
 
 const root = document.getElementById("today");
 const DAY = 864e5, TRIAL_DAYS = 7;
@@ -72,7 +73,7 @@ function render() {
   const st = streak();
   const insight = analyse({ log: loadLog(), days: days(), done: complete, scans: (get(K.checkins, { entries: [] }).entries || []), firstAt: me.firstAt });
   const date = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
-  const hello = st.n >= 3 ? `${st.n} days in a row. Keep it going.` : dayN === 1 ? "Day one. Start with tonight's routine." : "Two minutes, morning and night. That's the whole job.";
+  const hello = st.n >= 3 ? `${st.n} days in a row. Keep it going.` : dayN === 1 ? "Day one. Pick one habit and start there." : "Skin, body, sleep. A few minutes each, every day.";
 
   root.innerHTML = `
     <header class="td-hero">
@@ -81,7 +82,8 @@ function render() {
       <p class="td-hello">${esc(hello)}</p>
       <div class="td-stats">
         <div class="td-stat td-stat-ring">${ring(st.n)}<span><b>${st.n}</b><small>day streak</small></span></div>
-        ${insight.stats.slice(0, 3).map((x) => `<div class="td-stat"><small>${esc(x.k)}</small><b>${esc(x.v)}</b>${x.d != null && Math.abs(x.d) >= (x.pct ? 1 : 0.1) ? `<i class="${x.d > 0 ? "up" : "down"}">${x.d > 0 ? "▲" : "▼"} ${x.pct ? Math.abs(Math.round(x.d)) + "%" : Math.abs(x.d) >= 1 ? Math.abs(Math.round(x.d)) : Math.abs(x.d).toFixed(1)}</i>` : ""}</div>`).join("")}
+        <div class="td-stat"><small>Body today</small><b>${Math.round(bodyToday() * 100)}%</b><span class="td-stat-sub">${strengthWeek()}/3 workouts</span></div>
+        ${insight.stats.slice(0, 2).map((x) => `<div class="td-stat"><small>${esc(x.k)}</small><b>${esc(x.v)}</b>${x.d != null && Math.abs(x.d) >= (x.pct ? 1 : 0.1) ? `<i class="${x.d > 0 ? "up" : "down"}">${x.d > 0 ? "▲" : "▼"} ${x.pct ? Math.abs(Math.round(x.d)) + "%" : Math.abs(x.d) >= 1 ? Math.abs(Math.round(x.d)) : Math.abs(x.d).toFixed(1)}</i>` : ""}</div>`).join("")}
         <div class="td-stat"><small>With Clearsky</small><b>Day ${dayN}</b></div>
       </div>
     </header>
@@ -90,17 +92,19 @@ function render() {
     <div class="td-install glass" id="tdInstall" hidden></div>
     ${briefingHTML(oneThing(open))}
     ${readCard(insight, plus)}
+    ${bodyHTML(open).replace("</section>", (open ? "" : lockCard("Your whole body", "Daily habits for movement, sleep, food and posture, with your week at a glance.")) + "</section>")}
     <div class="td-grid">
       <section class="td-card glass td-routine ${open ? "" : "is-locked"}">
-        <header><p class="label">Your routine</p><h2>Today's steps</h2></header>
+        <header><p class="label">Skin routine</p><h2>Today's steps</h2></header>
         ${checklist("am", "Morning", SUN)}${checklist("pm", "Evening", MOON)}
         ${history()}
         <button type="button" class="btn btn-glass btn-sm td-remind">Add daily reminders to my calendar</button>
         ${open ? "" : lockCard("Keep your streak going", "Tick off your routine, build streaks and get daily reminders with Plus.")}
       </section>
       <div class="td-side">
+        ${workoutHTML(open, me.firstAt).replace(/<\/section>$/, (open ? "" : lockCard("10-minute workouts", "No equipment. Upper, lower and core days that get a little harder each week.")) + "</section>")}
         ${checkinHTML(plus, (k) => complete(days()[k]))}
-        <section class="td-card glass td-program ${open ? "" : "is-locked"}">${program()}${open ? "" : lockCard("Daily programs", "A small task each day for 30 days: clearer skin, sharper habits, your best cut.")}</section>
+        <section class="td-card glass td-program ${open ? "" : "is-locked"}">${program()}${open ? "" : lockCard("Daily programs", "A small task each day for 30 days: clearer skin, a stronger body, sharper habits, your best cut.")}</section>
         ${productsCard()}
         <section class="td-card glass td-score">${score()}</section>
         ${inviteCard(plus, t)}
@@ -139,11 +143,13 @@ function oneThing(open) {
   const p = get(K.prog, null), prog = p && PROGRAMS.find((x) => x.id === p.id);
   const n = p ? Math.min(30, between(p.start, Date.now()) + 1) : 0;
   if (open && h < 12 && left("am").length) return ["Morning routine", `${left("am").length} step${left("am").length === 1 ? "" : "s"}: ${left("am").map((s) => s.step.toLowerCase()).join(", ")}. About two minutes.`];
+  if (open && h >= 12 && h < 20 && !bodyDay().w) return ["Today's workout", "Ten minutes, no equipment. It's waiting on this page."];
   if (open && prog && !(p.done || []).includes(n)) return [fill(prog.days[n - 1][0], me), fill(prog.days[n - 1][1], me)];
   const log = loadLog()[dk()];
-  if (!log || log.stress == null) return ["Your daily check-in", "Five taps, ten seconds. It's how Clearsky learns what your skin responds to."];
+  if (!log || log.stress == null) return ["Your daily check-in", "Six taps, ten seconds. It's how Clearsky learns what your skin responds to."];
   if (open && h >= 17 && left("pm").length) return ["Evening routine", `${left("pm").length} step${left("pm").length === 1 ? "" : "s"} before bed.`];
   if (shopSummary(me.regimen).owned === 0) return ["Get your first product", "Sunscreen first. It's the one that makes the biggest difference."];
+  if (open && bodyToday() < 0.6) return ["Your body habits", "A few left today. Tick them off as you go."];
   return ["You're on track", "Everything for today is done. Get some sleep."];
 }
 
@@ -264,7 +270,8 @@ function wire(open) {
     showFull(card);
   });
   if (!open) return;
-  root.querySelectorAll(".td-check").forEach((b) => b.addEventListener("click", () => {
+  wireBody(root, render);
+  root.querySelectorAll(".td-check[data-when]").forEach((b) => b.addEventListener("click", () => {
     const d = days(), rec = d[dk()] || { am: [], pm: [] }, l = rec[b.dataset.when] || [];
     rec[b.dataset.when] = l.includes(b.dataset.key) ? l.filter((x) => x !== b.dataset.key) : [...l, b.dataset.key];
     d[dk()] = rec; put(K.days, d); render();

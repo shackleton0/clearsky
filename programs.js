@@ -1,5 +1,5 @@
 // 30-day programs on the Today page. One small task a day, each with the reason it matters.
-// Written for teens and young adults: no diets, no body-fat targets, nothing that needs money
+// Written for teens and young adults: no diets, no calorie counting, no weight or body-fat targets, nothing that needs money
 // beyond the products already in your plan. {cut}, {finish} and {every} come from your barber card.
 
 export const PROGRAMS = [
@@ -36,6 +36,41 @@ export const PROGRAMS = [
       ["Week 4 check-in", "Progress photo and weekly scan.", "Your 30-day result is almost in."],
       ["Restock", "Check what's running low and plan to replace it before it runs out.", "Running out is the number one reason routines stop."],
       ["Day 30", "Compare day 1 and today, then keep the routine going.", "Skin turns over about every 4 weeks. The best results show at 8 to 12 weeks, so keep going."],
+    ],
+  },
+  {
+    id: "body", name: "Strong body", tag: "30 days", blurb: "Move more, sleep better, get stronger. No gym, no diet, one step a day.",
+    days: [
+      ["Baseline", "Count how many push-ups (knees are fine) and squats you can do with good form. Write both down.", "You'll redo this on day 30. Seeing the jump is the best motivation there is."],
+      ["Walk it off", "Take a 20-minute walk today, phone in your pocket.", "Walking helps your heart, mood, sleep and focus all at once."],
+      ["Water check", "Fill a bottle in the morning and finish it by 3 pm.", "Even mild dehydration makes you tired and foggy."],
+      ["First workout", "Do today's 10-minute workout on this page.", "Ten minutes done beats an hour planned."],
+      ["Bedtime alarm", "Set an alarm 30 minutes before you want to sleep. When it goes, screens away.", "Teens need 8 to 10 hours. Most of the gap is the last half hour on a phone."],
+      ["Protein at breakfast", "Add eggs, Greek yogurt, milk, peanut butter or beans to breakfast.", "It keeps you full and gives your muscles what they need to recover."],
+      ["Week 1 done", "Do today's workout, then stretch for 5 minutes.", "Stretching after training helps you feel less stiff tomorrow."],
+      ["Stairs and steps", "Take the stairs every time today, and walk any trip under 15 minutes.", "Movement through the day adds up to more than one workout."],
+      ["Posture reset", "Every time you sit down today: feet flat, shoulders back and down, screen at eye level.", "Hours of slouching tighten your chest and weaken your back, and it shows when you stand."],
+      ["Veg twice", "Get fruit or vegetables at two meals today.", "Fibre and vitamins fuel your energy, gut and skin."],
+      ["Sunlight first", "Get 10 minutes of daylight within an hour of waking.", "Morning light sets your body clock, so you feel awake earlier and sleepy on time."],
+      ["Slow push-ups", "In today's push-ups, take 3 seconds to lower yourself on every rep.", "Slower reps build more strength with the same number of push-ups."],
+      ["Play", "Do something active you enjoy for 30 minutes: ball, bike, swim, dance.", "The best exercise is the one you'll keep doing."],
+      ["Rest day", "No workout. Go to bed on time instead.", "Muscle grows while you recover, not while you train."],
+      ["Halfway photo", "Take a front and side photo in the same spot and light as before.", "Change is slow day to day and obvious over weeks."],
+      ["Breathe", "Before bed, breathe in for 4 seconds and out for 6, ten times.", "Long exhales calm your body and help you fall asleep faster."],
+      ["Drink swap", "Swap one sugary drink today for water, milk or sparkling water.", "Sugary drinks spike your energy, then crash it."],
+      ["Wall sit", "After today's workout, hold a wall sit as long as you can. Note the time.", "A simple leg-strength test you can beat next week."],
+      ["Screen breaks", "Every hour on a screen today, stand up and stretch for one minute.", "Breaking up sitting is good for your back, eyes and focus."],
+      ["Same wake time", "Get up at the same time as yesterday, even if you slept late.", "A steady wake time is the strongest signal for a steady body clock."],
+      ["Week 3", "Do today's workout and add one extra set of your favourite move.", "Small, steady increases are how strength grows."],
+      ["Smart snack", "Pick a snack with protein or fibre today: fruit, nuts, yogurt, hummus.", "It keeps your energy steady instead of spiking and crashing."],
+      ["Long walk", "Walk for 40 minutes today, in one go or two.", "Long easy walks build endurance without wearing you out."],
+      ["Mobility", "10 minutes on hips and shoulders: deep squat hold, arm circles, hip flexor stretch.", "Loose hips and shoulders make every other exercise feel easier."],
+      ["Train with a friend", "Do today's workout with a friend, in person or on a call.", "People who train with someone show up more often."],
+      ["Look back", "No workout. Write down one thing that feels easier than on day 1.", "Noticing progress is what keeps a habit going."],
+      ["Cool finish", "End your shower with 15 seconds of cool water.", "Optional, but it wakes you right up."],
+      ["Plan next month", "Pick three workout days a week and put them in your calendar.", "Habits stick when they have a time and a place."],
+      ["Easy day", "Walk, stretch and get to bed early.", "You'll be fresh for tomorrow's test."],
+      ["Day 30", "Redo your day 1 push-up and squat test and compare.", "Whatever the numbers say, you built a habit. That's what changes your body over a year."],
     ],
   },
   {

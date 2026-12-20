@@ -23,8 +23,11 @@ export function briefingTips(w) {
   else tips.push(["Still wear SPF", `UV is low today (${Math.round(w.uv)}), but daily sunscreen is the habit that keeps marks from getting darker.`]);
   if (w.hum < 35 || w.temp < 0) tips.push(["Moisturise twice", `The air is dry${w.temp < 0 ? " and cold" : ""} (${Math.round(w.hum)}% humidity). Moisturise morning and night, and use lip balm.`]);
   else if (w.hum > 70) tips.push(["Keep it light", `It's humid (${Math.round(w.hum)}%), so skin gets oilier. A gel moisturiser is enough and blot instead of rewashing.`]);
+  if (w.max >= 27) tips.push(["Train early or late", `It reaches ${Math.round(w.max)}°C. Move in the morning or evening and drink more than usual.`]);
+  else if (w.max < -8) tips.push(["Move indoors today", `It only reaches ${Math.round(w.max)}°C. Do today's workout inside, or layer up for a short walk.`]);
+  else tips.push(["Good day to move outside", `${Math.round(w.max)}°C at the peak. A walk or run outside counts toward your 30 minutes and your daylight.`]);
   if (w.temp >= 27) tips.push(["Wash after you sweat", `It's ${Math.round(w.temp)}°C. Rinse your face after sport or a hot commute so sweat doesn't sit in your pores.`]);
-  return tips.slice(0, 2);
+  return tips.slice(0, 3);
 }
 
 export function briefingHTML(oneThing) {
@@ -32,20 +35,20 @@ export function briefingHTML(oneThing) {
   const h = new Date().getHours(), hi = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
   const thing = oneThing ? `<div class="db-one"><span>Your one thing today</span><b>${esc(oneThing[0])}</b><small>${esc(oneThing[1])}</small></div>` : "";
   if (!loc) return `<section class="td-card glass db" id="db">
-      <div class="db-top"><div><p class="label">${hi}</p><h2>Your skin forecast</h2></div></div>
-      <p class="muted db-ask">See today's UV and humidity where you are, and what to do about it. Your location stays on this device.</p>
+      <div class="db-top"><div><p class="label">${hi}</p><h2>Today's forecast</h2></div></div>
+      <p class="muted db-ask">See today's UV, humidity and temperature where you are, and what it means for your skin and your workout. Your location stays on this device.</p>
       <div class="db-loc"><button type="button" class="btn btn-ink btn-sm" data-db-geo>Use my location</button>
         <form class="db-city" data-db-city><input name="q" placeholder="or type your city" autocomplete="address-level2" aria-label="Your city"><button class="btn btn-glass btn-sm">Go</button></form></div>
       <p class="db-err" hidden></p>
       ${thing}</section>`;
   if (!fresh) return `<section class="td-card glass db is-loading" id="db">
-      <div class="db-top"><div><p class="label">${hi} · ${esc(loc.name || "")}</p><h2>Your skin forecast</h2></div></div>
+      <div class="db-top"><div><p class="label">${hi} · ${esc(loc.name || "")}</p><h2>Today's forecast</h2></div></div>
       <div class="db-stats"><span class="sk" style="height:62px"></span><span class="sk" style="height:62px"></span><span class="sk" style="height:62px"></span></div>
       <span class="sk sk-line" style="width:80%"></span><span class="sk sk-line" style="width:60%"></span>${thing}</section>`;
   const tips = briefingTips(wx);
   const uvp = Math.min(100, (wx.uv / 11) * 100);
   return `<section class="td-card glass db" id="db">
-    <div class="db-top"><div><p class="label">${hi} · ${esc(loc.name || "Your area")}</p><h2>Your skin forecast</h2></div>
+    <div class="db-top"><div><p class="label">${hi} · ${esc(loc.name || "Your area")}</p><h2>Today's forecast</h2></div>
       <button type="button" class="link db-change" data-db-change>Change</button></div>
     <div class="db-stats">
       <div class="db-stat"><small>UV max</small><b>${Math.round(wx.uv)}</b><span>${UV_WORD(wx.uv)}</span><i class="db-uv" style="--p:${uvp}%"></i></div>
@@ -105,6 +108,7 @@ export function wireBriefing(root, rerender) {
 const Q = [
   ["skin", "How's your skin today?", [[1, "Rough"], [2, "Meh"], [3, "OK"], [4, "Good"], [5, "Great"]]],
   ["spots", "New spots?", [[0, "None"], [1, "1–2"], [2, "3+"]]],
+  ["active", "Activity yesterday", [[0, "Rest"], [1, "Light"], [2, "Active"]]],
   ["sleep", "Sleep last night", [[5, "Under 6h"], [6.5, "6–7h"], [7.5, "7–8h"], [8.5, "8h+"]]],
   ["water", "Water yesterday", [[1, "Not much"], [2, "Some"], [3, "Plenty"]]],
   ["stress", "Stress", [[1, "Low"], [2, "Medium"], [3, "High"]]],
@@ -119,6 +123,7 @@ function patterns(log, routineDone) {
     ["sleep", (d) => d.sleep >= 7, "after 7+ hours of sleep", "after shorter nights"],
     ["stress", (d) => d.stress <= 1, "on low-stress days", "on stressful days"],
     ["water", (d) => d.water >= 3, "after drinking plenty of water", "after drinking less"],
+    ["active", (d) => d.active >= 2, "the day after you were active", "after rest days"],
     ["routine", (d) => d.routine, "on days you do your full routine", "on days you skip it"],
   ];
   const out = [];

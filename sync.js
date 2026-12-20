@@ -1,11 +1,11 @@
-// Progress sync: when someone is signed in, their streaks, program, check-ins, trial and plan
+// Progress sync: when someone is signed in, their streaks, body habits, program, check-ins, trial and plan
 // follow them to any device. Progress photos never sync; they stay on the phone that took them.
 // Stored in the account's user metadata as one small compact object ("cs").
 import { accountsOn, initAuth, onAuth, currentUser, userData, saveUserData } from "./auth.js";
 
 export const KEYS = {
   days: "clearsky.days.v1", prog: "clearsky.program.v1", trial: "clearsky.trial.v1",
-  checkins: "clearsky.checkins.v1", me: "clearsky.me.v1", intake: "clearsky.intake.v1", owned: "clearsky.owned.v1", log: "clearsky.log.v1",
+  checkins: "clearsky.checkins.v1", me: "clearsky.me.v1", intake: "clearsky.intake.v1", owned: "clearsky.owned.v1", log: "clearsky.log.v1", body: "clearsky.body.v1",
 };
 const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
@@ -48,6 +48,8 @@ export function merge(a = {}, b = {}) {
     owned: (a.owned || b.owned) ? uniq(a.owned, b.owned) : null,
     log: (a.log || b.log) ? Object.fromEntries(uniq(Object.keys(a.log || {}), Object.keys(b.log || {}))
       .map((k) => { const x = a.log?.[k], y = b.log?.[k]; return [k, !x ? y : !y ? x : (x.t || 0) >= (y.t || 0) ? x : y]; })) : null,
+    body: (a.body || b.body) ? Object.fromEntries(uniq(Object.keys(a.body || {}), Object.keys(b.body || {}))
+      .map((k) => { const x = a.body?.[k], y = b.body?.[k]; return [k, !x ? y : !y ? x : (x.t || 0) >= (y.t || 0) ? x : y]; })) : null,
   };
 }
 

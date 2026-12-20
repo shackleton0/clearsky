@@ -15,10 +15,10 @@ export const CONFIG = {
   plans: [
     { id: "plus", name: "Plus monthly", per: "/ month", cycle: "monthly", note: "Stay on track, see your progress",
       prices: { CA: { price: "CA$4.99", url: "" }, US: { price: "US$4.99", url: "" } },
-      features: ["Today: tick off your routine and build streaks", "Daily reminders in your phone's calendar", "Three 30-day programs: clear skin, sharp habits, grow into your cut", "Progress photos with a before-and-after slider, kept on your phone", "Weekly skin check-ins with your score trend and a plan that adapts"] },
+      features: ["Today: your skin routine and daily body habits, with streaks", "A 10-minute workout every day that gets harder each week", "Daily reminders in your phone's calendar", "Four 30-day programs: clear skin, strong body, sharp habits, grow into your cut", "Progress photos with a before-and-after slider, kept on your phone", "Weekly skin check-ins with your score trend and a plan that adapts"] },
     { id: "plus-year", name: "Plus yearly", per: "/ year", cycle: "yearly", note: "Same as monthly, half the price", badge: "Save 50%",
       prices: { CA: { price: "CA$29.99", url: "" }, US: { price: "US$29.99", url: "" } },
-      features: ["Today: tick off your routine and build streaks", "Daily reminders in your phone's calendar", "Three 30-day programs: clear skin, sharp habits, grow into your cut", "Progress photos with a before-and-after slider, kept on your phone", "Weekly skin check-ins with your score trend and a plan that adapts"] },
+      features: ["Today: your skin routine and daily body habits, with streaks", "A 10-minute workout every day that gets harder each week", "Daily reminders in your phone's calendar", "Four 30-day programs: clear skin, strong body, sharp habits, grow into your cut", "Progress photos with a before-and-after slider, kept on your phone", "Weekly skin check-ins with your score trend and a plan that adapts"] },
   ],
   premiumPrice: { CA: "CA$4.99/month", US: "US$4.99/month" },
   // Testing only: true shows the unlocked AI preview to everyone. Real unlocks need server-side checks.

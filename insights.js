@@ -52,6 +52,16 @@ export const FACTS = [
   "Sleep is when your skin does most of its repair. Short nights show up as duller skin within a day or two.",
   "Clean pillowcases, clean phone, clean hands. Most of what touches your face is part of your skincare.",
   "A good cut can change your look more than any product. Getting it matched to your face shape is the shortcut.",
+  "Teens need 8 to 10 hours of sleep a night. Growth hormone is mostly released during deep sleep.",
+  "Muscles get stronger during rest, not during the workout. That's why rest days are part of the plan.",
+  "A 10-minute walk after a meal helps your body handle the sugar from it.",
+  "Mild dehydration can feel like tiredness, a headache or even hunger. Water first, then decide.",
+  "Strength training a few times a week improves sleep, mood and focus, not just muscle.",
+  "Looking down at a phone puts far more load on your neck than holding your head upright.",
+  "Morning daylight helps set your body clock, so you get sleepy at a sensible time at night.",
+  "Most visible change from exercise shows after 4 to 8 weeks. The first two weeks are mostly your brain learning the moves.",
+  "Protein spread across your meals helps your muscles recover better than one big protein meal.",
+  "Exercise is one of the best-studied ways to lower stress. Even a 10-minute walk helps.",
 ];
 
 export const factOfDay = (t = Date.now()) => {
