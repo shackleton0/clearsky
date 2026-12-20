@@ -4,7 +4,7 @@
 import { CONFIG } from "./config.js";
 import { region } from "./region.js";
 import { scramble } from "./lock.js";
-import { hasAccess } from "./auth.js";
+import { hasAccess, accessToken } from "./auth.js";
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -77,8 +77,10 @@ function unlocked(el, src, best, rep) {
   go.addEventListener("click", async () => {
     go.disabled = true; out.classList.add("busy"); status.textContent = "Generating…";
     try {
+      const token = await accessToken();
+      if (!token) throw new Error("sign in first");
       const res = await fetch(CONFIG.hairAiEndpoint, {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ image: src.split(",")[1], mime: "image/jpeg", style: best, shape: rep.shape?.name || "" }),
       });
       const data = await res.json().catch(() => ({}));

@@ -94,7 +94,42 @@ revoke all on function public.delete_my_account() from anon, public;
 grant execute on function public.update_my_name(text) to authenticated;
 grant execute on function public.delete_my_account() to authenticated;
 
+-- 6. AI haircut previews cost real money per image, so the server decides who gets one.
+--    Only paid or code-unlocked accounts, at most 5 a day and 40 a month each.
+create table if not exists public.ai_usage (
+  user_id uuid not null references auth.users on delete cascade,
+  day date not null default current_date,
+  count int not null default 0,
+  primary key (user_id, day)
+);
+alter table public.ai_usage enable row level security;   -- no policies: not readable or writable from the website
+
+create or replace function public.use_ai_preview() returns json
+language plpgsql security definer set search_path = public as $$
+declare a json; today_n int; month_n int;
+begin
+  if auth.uid() is null then return json_build_object('ok', false, 'error', 'Sign in first.'); end if;
+  a := public.my_access();
+  if a is null or coalesce(a->>'plan', 'free') = 'free' then return json_build_object('ok', false, 'error', 'AI previews are part of Plus.'); end if;
+  select coalesce(sum(count) filter (where day = current_date), 0), coalesce(sum(count), 0)
+    into today_n, month_n from public.ai_usage
+    where user_id = auth.uid() and day >= date_trunc('month', current_date)::date;
+  if today_n >= 5 then return json_build_object('ok', false, 'error', 'That''s 5 previews today. More tomorrow.'); end if;
+  if month_n >= 40 then return json_build_object('ok', false, 'error', 'You''ve used this month''s previews.'); end if;
+  insert into public.ai_usage (user_id, day, count) values (auth.uid(), current_date, 1)
+    on conflict (user_id, day) do update set count = public.ai_usage.count + 1;
+  return json_build_object('ok', true, 'left_today', 4 - today_n);
+end $$;
+revoke all on function public.use_ai_preview() from anon, public;
+grant execute on function public.use_ai_preview() to authenticated;
+
+-- Functions are callable by everyone (PUBLIC) unless revoked, not just by anon. Close that gap.
+revoke all on function public.redeem_code(text) from public;
+revoke all on function public.my_access() from public;
+revoke all on function public.handle_new_user() from anon, authenticated, public;
+
 -- Handy commands (run in the SQL Editor when you need them):
 --   Turn the trial off for everyone:  update public.coupons set active = false where code = 'TRIAL2027';
 --   Turn it back on:                  update public.coupons set active = true  where code = 'TRIAL2027';
+--   AI preview use this month:      select p.email, sum(u.count) from public.ai_usage u join public.profiles p on p.id = u.user_id where u.day >= date_trunc('month', current_date) group by 1 order by 2 desc;
 --   See who signed up / redeemed:     select email, plan, coupon, plan_since, created_at from public.profiles order by created_at desc;

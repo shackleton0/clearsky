@@ -71,6 +71,7 @@ export function initAuth() {
   })();
   return ready;
 }
+export async function accessToken() { if (!on) return null; await initAuth(); const { data } = (await sb?.auth.getSession()) || {}; return data?.session?.access_token || null; }
 const client = async () => { await initAuth(); if (!sb) throw new Error("Accounts aren't available right now. Refresh and try again."); return sb; };
 
 // ---------- Sign in / sign up ----------
