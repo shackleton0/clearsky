@@ -59,3 +59,10 @@
     }, { passive: true });
   }
 })();
+
+// Keep a focused field above the on-screen keyboard.
+addEventListener("focusin", (e) => {
+  const el = e.target;
+  if (!el.matches?.("input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select")) return;
+  setTimeout(() => el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 300);
+});
