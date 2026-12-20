@@ -140,8 +140,7 @@ window.addEventListener("clearsky:report", () => {
     b.innerHTML = `<span><b>Your plan is ready${answers.name ? `, ${esc(answers.name)}` : ""}.</b><small>Your routine, products and daily forecast are on your dashboard.</small></span><a class="btn btn-ink" href="today.html">Open my dashboard</a>`;
     document.body.append(b); requestAnimationFrame(() => b.classList.add("on"));
   }
-  let seen = false; try { seen = localStorage.getItem("clearsky.appsheet.v1") === "1"; localStorage.setItem("clearsky.appsheet.v1", "1"); } catch { /* private mode */ }
-  if (!seen) setTimeout(() => import("./appsheet.js").then((m) => m.openAppSheet({ title: "Keep your plan on your phone", lead: "Add Clearsky to your home screen and your routine, streak and daily skin forecast are one tap away. Free, no app store." })), 4500);
+  // The add-to-home-screen offer lives as a card on Today, never as a pop-up over the report.
 });
 
 function closeScan() {
@@ -166,3 +165,10 @@ const wantScan = location.hash === "#scan";
 i = wantScan ? STEPS.length - 1 : Number.isInteger(fromHash) && fromHash > 0 && fromHash < STEPS.length ? fromHash : QUESTIONS.every((q) => q.id in answers) ? STEPS.length - 1 : 0;
 render();
 if (wantScan) openScan();
+
+// Keep a focused field above the on-screen keyboard.
+addEventListener("focusin", (e) => {
+  const el = e.target;
+  if (!el.matches?.("input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select")) return;
+  setTimeout(() => el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 300);
+});
