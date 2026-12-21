@@ -2557,3 +2557,56 @@ html { scroll-behavior: auto; }
   .td-tabs { background: rgba(255,255,255,.97) !important; }
   .nav { background: rgba(244,248,253,.97) !important; }
 }
+
+/* ---------- Trust + progress ---------- */
+.rs-margin { margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: #eaf2fb; color: var(--steel); font-size: .7rem; letter-spacing: .04em; }
+.rs-light { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: #fff6e8; color: #8a5a14; font-size: .84rem; line-height: 1.45; }
+.rs-saved { margin: 8px 0 0; font-size: .8rem; color: var(--ink-3); }
+.rs-saved .link { font-size: .8rem; }
+.ci-light { background: #fff6e8; color: #8a5a14; padding: 8px 12px; border-radius: 12px; }
+.rescan-hint { display: grid; gap: 3px; margin: 0 0 16px; padding: 12px 14px; border-radius: 16px; background: #eef5fd; border: 1px solid rgba(79,127,174,.16); font-size: .88rem; }
+.rescan-hint b { font-weight: 600; font-size: .9rem; }
+.rescan-hint span { color: var(--ink-2); }
+.rescan-hint small { color: var(--ink-3); font-size: .8rem; line-height: 1.4; }
+@media (max-width: 760px) { #studio .rescan-hint { order: 2; } }
+
+.td-photos .td-ph-head { align-items: flex-start; }
+.td-ph-tip { margin: 6px 0 0; max-width: 520px; }
+.td-compare { margin: 16px 0 6px; }
+.ph-modes { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.ph-modes button { padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(79,127,174,.2); background: #fff; font: inherit; font-size: .84rem; color: var(--ink-2); cursor: pointer; }
+.ph-modes button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.td-photos .td-cmp-frame { max-width: 520px; margin: 0 auto; border-radius: 22px; }
+.td-photos .td-cmp-range { display: block; width: 100%; max-width: 520px; margin: 12px auto 0; }
+.ph-delta { max-width: 520px; margin: 10px auto 0; text-align: center; font-size: .94rem; color: var(--ink-2); }
+.ph-delta.up { color: #23774a; font-weight: 500; }
+.ph-delta.down { color: #8a5a14; }
+.ph-empty, .ph-one { display: grid; gap: 6px; padding: 22px; border-radius: 20px; background: rgba(255,255,255,.75); border: 1px dashed rgba(79,127,174,.3); }
+.ph-empty b, .ph-one b { font-weight: 500; font-size: 1.05rem; }
+.ph-empty span, .ph-one span { color: var(--ink-2); font-size: .92rem; }
+.ph-empty .btn { justify-self: start; margin-top: 6px; }
+.ph-one { grid-template-columns: 120px 1fr; align-items: center; gap: 18px; border-style: solid; }
+.ph-one img { width: 120px; aspect-ratio: 4/5; object-fit: cover; border-radius: 14px; }
+.ph-one .label { margin: 0 0 4px; }
+.ph-chart-in { margin: 18px 0 4px; padding: 16px 18px; border-radius: 18px; background: rgba(255,255,255,.7); border: 1px solid rgba(79,127,174,.12); }
+.ph-chart-in .label { margin: 0 0 6px; }
+.ph-chart-in svg { width: 100%; height: 110px; overflow: visible; }
+.ph-chart-in polyline { fill: none; stroke: #4f8fd6; stroke-width: 2.2; stroke-linejoin: round; }
+.ph-chart-in circle { fill: #fff; stroke: #4f8fd6; stroke-width: 2; }
+.ph-chart-in text { font-size: 10px; fill: var(--ink-2); text-anchor: middle; font-family: inherit; }
+.ph-chart-x { display: flex; justify-content: space-between; font-size: .74rem; color: var(--ink-3); }
+.ph-all { margin: 18px 0 8px; }
+
+/* Body & lifestyle, folded */
+.td-more { border-radius: 22px; background: rgba(255,255,255,.7); border: 1px solid rgba(79,127,174,.14); }
+.td-more > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px; cursor: pointer; }
+.td-more > summary::-webkit-details-marker { display: none; }
+.td-more > summary b { display: block; font-weight: 500; font-size: 1.05rem; }
+.td-more > summary small { color: var(--ink-3); font-size: .86rem; }
+.td-more > summary i { width: 10px; height: 10px; border-right: 1.8px solid var(--ink-3); border-bottom: 1.8px solid var(--ink-3); transform: rotate(45deg); margin-right: 6px; }
+.td-more[open] > summary i { transform: rotate(225deg); }
+.td-more-in { display: grid; gap: 18px; padding: 0 12px 12px; }
+.td-more-in > * { margin: 0 !important; }
+.rs-notes { display: grid; gap: 6px; margin-top: 14px; }
+.rs-notes .rs-light, .rs-notes .rs-saved { margin: 0; }
+@media (max-width: 480px) { .rs-ring { width: 96px; height: 96px; } .rs-ring b { font-size: 1.9rem; } .rs-skin { gap: 14px; } }

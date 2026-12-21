@@ -1,6 +1,7 @@
 // Weekly check-in: a skin score you can move, a target, one step for the week and the date the
 // next step unlocks. Only skin readings go into the score: they change with care, face geometry doesn't.
-// History is a few numbers per scan in localStorage. No photos are kept.
+// History is a few numbers per scan in localStorage (score, sub-scores, light). Photos are kept
+// separately, on this device only, as progress photos (photostore.js).
 import { premium } from "./lock.js";
 import { pushSoon } from "./sync.js";
 
@@ -32,6 +33,34 @@ export const TIERS = [
   { min: 0, name: "Starting" },
 ];
 const tierOf = (s) => TIERS.find((t) => s >= t.min);
+
+// ---------- Trust: how sure the score is, and whether the light matches last time ----------
+// The same face scores a little differently in different light, so every score carries a ± range,
+// and a check-in in clearly different light is flagged instead of being read as real change.
+const lightOf = (s) => ({ b: Math.round(s.brightness), lb: Math.round(s.lightBalance), h: new Date().getHours() });
+export function scoreMargin(s) {
+  let m = 2;
+  if (s.brightness < 50 || s.brightness > 82) m++;
+  if (s.lightBalance > 4) m++;
+  if (!s.reliableTexture) m++;
+  return m;
+}
+export function lightShift(prev, s) {
+  if (!prev?.light) return null;
+  const db = s.brightness - prev.light.b;
+  if (Math.abs(db) > 12) return db > 0 ? "brighter" : "dimmer";
+  if (Math.abs(s.lightBalance - prev.light.lb) > 6) return "more uneven";
+  return null;
+}
+const PART = (h) => (h < 12 ? "morning" : h < 17 ? "afternoon" : "evening");
+// Shown before a rescan: when and in what light the last check-in was, so people can match it.
+export function lastScanHint() {
+  const e = load().entries, last = e[e.length - 1];
+  if (!last) return null;
+  const day = new Date(last.t).toLocaleDateString(undefined, { weekday: "long" });
+  const light = last.light ? (last.light.b > 75 ? "bright light" : last.light.b < 55 ? "softer light" : "even daylight") : "daylight";
+  return { text: `Last check-in: ${day} ${last.light ? PART(last.light.h) : ""}, ${light}, score ${last.score}.`, tip: "Scan in the same spot, around the same time of day, facing the same window. That's what makes week-to-week scores fair." };
+}
 
 // ---------- Photo quality gate ----------
 // The score is only given when the photo is close, sharp, evenly and brightly lit and taken
@@ -138,7 +167,7 @@ export function renderCheckin(el, r) {
     const low = weakest(subs);
     // Keep the program's focus steady; move on once it's good, or clearly no longer the weak spot.
     if (!data.focus || subs[data.focus] == null || subs[data.focus] >= 85 || subs[data.focus] - subs[low] >= 8) data.focus = low;
-    data.entries = [...prior, { d: dayKey(now), t: now, score, subs }].slice(-104);
+    data.entries = [...prior, { d: dayKey(now), t: now, score, subs, light: lightOf(r.skin) }].slice(-104);
     logged = save(data);
   }
   const entries = usable ? data.entries : prior;
@@ -154,6 +183,7 @@ export function renderCheckin(el, r) {
   const nextAt = startOfDay(now) + 7 * DAY;
   const streak = usable ? streakOf(entries) : streakOf(prior);
   const early = prev && daysBetween(prev.t, now) < 5;
+  const shift = lightShift(prev, r.skin);
 
   const badges = [];
   if (!prev && usable) badges.push("First check-in");
@@ -169,11 +199,12 @@ export function renderCheckin(el, r) {
     <div class="ci-top">
       <div class="ci-ring" style="--p:${score}">
         <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" class="ci-track"/><circle cx="60" cy="60" r="${R}" class="ci-fill" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C * (1 - score / 100)}"/></svg>
-        <div class="ci-num"><b data-count="${score}">${score}</b><small>Skin score</small></div>
+        <div class="ci-num"><b data-count="${score}">${score}</b><small>Skin score ±${scoreMargin(r.skin)}</small></div>
       </div>
       <div class="ci-head">
         <p class="ci-tier">${esc(tier.name)}${target ? ` <span>→ target ${target}</span>` : ` <span>Top tier. Keep it here.</span>`}</p>
-        ${delta != null ? `<p class="ci-delta ${Math.abs(delta) <= NOISE ? "flat" : delta > 0 ? "up" : "down"}">${deltaText(delta, prev)}</p>` : usable ? `<p class="ci-delta flat">This is your baseline. Your next check-in shows what changed.</p>` : ""}
+        ${shift ? `<p class="ci-note ci-light">Your light is ${shift} than last time, so this change may be the light, not your skin. For a fair comparison, scan where you did last time.</p>` : ""}
+        ${delta != null && !shift ? `<p class="ci-delta ${Math.abs(delta) <= NOISE ? "flat" : delta > 0 ? "up" : "down"}">${deltaText(delta, prev)}</p>` : usable ? `<p class="ci-delta flat">This is your baseline. Your next check-in shows what changed.</p>` : ""}
         ${badges.length ? `<div class="ci-badges">${badges.map((b) => `<span>${esc(b)}</span>`).join("")}</div>` : ""}
         ${!usable ? `<p class="ci-warn">This scan wasn't logged: the lighting or focus wasn't good enough to compare fairly. Rescan facing a window in daylight.</p>` : ""}
         ${usable && !logged ? `<p class="ci-warn">Your browser blocked saving, so this check-in won't be remembered next time.</p>` : ""}
@@ -292,5 +323,6 @@ export function checkinSummary(r) {
   const { score, subs } = skinScore(r.skin);
   const d = load();
   const focus = d.focus && subs[d.focus] != null ? d.focus : weakest(subs);
-  return { ok: true, score, tier: tierOf(score).name, target: targetFor(score), focus, focusLabel: SUBS[focus].label, focusScore: subs[focus], step: BASIC[focus], subs };
+  const prior = d.entries.filter((e) => e.d !== dayKey(Date.now()));
+  return { ok: true, score, margin: scoreMargin(r.skin), shift: lightShift(prior[prior.length - 1], r.skin), tier: tierOf(score).name, target: targetFor(score), focus, focusLabel: SUBS[focus].label, focusScore: subs[focus], step: BASIC[focus], subs };
 }

@@ -15,6 +15,7 @@ import { shareInvite } from "./share.js";
 import { pushSoon, syncing } from "./sync.js";
 import { bodyHTML, workoutHTML, wireBody, bodyToday, bodyDay, strengthWeek } from "./body.js";
 import { goalsHTML, wireGoals, loadGoals } from "./goals.js";
+import { tx, allPhotos } from "./photostore.js";
 import { SUBS, TIERS } from "./checkin.js";
 
 const root = document.getElementById("today");
@@ -130,14 +131,17 @@ function render() {
           ${open ? "" : lockCard("Keep your streak going", "Tick off your routine, build streaks and get daily reminders with Plus.")}
         </section>
         <div class="td-side">
-          ${workoutHTML(open, me.firstAt).replace(/<\/section>$/, (open ? "" : lockCard("10-minute workouts", "No equipment. Upper, lower and core days that get a little harder each week.")) + "</section>")}
           ${checkinHTML(plus, (k) => complete(days()[k]))}
         </div>
       </div>
-      <div class="td-bodyzone">
-      ${bodyHTML(open).replace("</section>", (open ? "" : lockCard("Your whole body", "Daily habits for movement, sleep, food and posture, with your week at a glance.")) + "</section>")}
-      </div>
-      ${productsCard()}
+      <details class="td-more" ${moreOpen() ? "open" : ""}>
+        <summary><span><b>Body &amp; lifestyle</b><small>10-minute workouts, sleep, water, posture and products</small></span><i aria-hidden="true"></i></summary>
+        <div class="td-more-in">
+          ${workoutHTML(open, me.firstAt).replace(/<\/section>$/, (open ? "" : lockCard("10-minute workouts", "No equipment. Upper, lower and core days that get a little harder each week.")) + "</section>")}
+          ${bodyHTML(open).replace("</section>", (open ? "" : lockCard("Your whole body", "Daily habits for movement, sleep, food and posture, with your week at a glance.")) + "</section>")}
+          ${productsCard()}
+        </div>
+      </details>
     </div>
 
     <div class="td-panel" data-panel="progress" ${tab === "progress" ? "" : "hidden"}>
@@ -177,6 +181,9 @@ function badge(id, open) {
   if (id === "daily" && open) { const rec = days()[dk()] || {}; const left = ["am", "pm"].reduce((n, w) => n + steps(w).filter((x) => !(rec[w] || []).includes(x.key)).length, 0); return left ? `<i class="td-badge">${left}</i>` : ""; }
   return "";
 }
+// The extras on Daily stay folded unless someone opened them last time.
+const MORE_KEY = "clearsky.more.v1";
+const moreOpen = () => { try { return localStorage.getItem(MORE_KEY) === "1"; } catch { return false; } };
 const nextUp = (id, h, p) => `<button type="button" class="td-next glass" data-tab-go="${id}"><span><b>${esc(h)}</b><small>${esc(p)}</small></span><i aria-hidden="true">→</i></button>`;
 export function showTab(id, scroll = true) {
   if (!TABS.some(([x]) => x === id)) return;
@@ -360,6 +367,7 @@ function empty() {
 
 function wire(open) {
   root.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+  root.querySelector(".td-more")?.addEventListener("toggle", (e) => { try { localStorage.setItem(MORE_KEY, e.target.open ? "1" : "0"); } catch { /* private mode */ } });
   root.querySelectorAll("[data-tab-go]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tabGo)));
   showTab(currentTab(), false);
   fold("#wo", [".wo-list", ".wo-fine"], (n) => `Show the ${n} moves`, ".wo-list > li");
@@ -412,21 +420,26 @@ function reminders() {
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-// ---------- Progress photos (IndexedDB, this device only) ----------
-const db = () => new Promise((res, rej) => {
-  const r = indexedDB.open("clearsky", 1);
-  r.onupgradeneeded = () => r.result.createObjectStore("photos", { keyPath: "id" });
-  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-});
-const tx = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction("photos", mode); const out = fn(t.objectStore("photos")); t.oncomplete = () => res(out.result ?? out); t.onerror = () => rej(t.error); }); };
-const allPhotos = async () => ((await tx("readonly", (s) => s.getAll())) || []).sort((a, b) => a.at - b.at);
-
+// ---------- Progress photos (IndexedDB, this device only; see photostore.js) ----------
 function photosShell() {
-  return `<header class="td-ph-head"><div><p class="label">Progress photos</p><h2>Before and after</h2></div>
-      <label class="btn btn-ink btn-sm">Add today's photo<input type="file" accept="image/*" capture="user" hidden id="phIn"></label></header>
-    <p class="muted td-ph-tip">Same spot, same light, straight on, once a week. Photos stay on this device.</p>
+  return `<header class="td-ph-head"><div><p class="label">Your progress</p><h2>Before and after</h2>
+      <p class="muted td-ph-tip">Every good scan saves a photo here, framed the same way, so you can see the change. Photos stay on this phone.</p></div>
+      <label class="btn btn-glass btn-sm">Add a photo<input type="file" accept="image/*" capture="user" hidden id="phIn"></label></header>
     <div class="td-compare" id="phCmp" hidden></div>
-    <div class="td-ph-grid" id="phGrid"><p class="muted">No photos yet. Your first one is your "before".</p></div>`;
+    <div class="ph-chart" id="phChart"></div>
+    <div class="td-ph-grid" id="phGrid"></div>`;
+}
+
+// Score over time, from the weekly check-ins.
+function scoreChart() {
+  const e = (get(K.checkins, { entries: [] }).entries || []).slice(-12);
+  if (e.length < 2) return "";
+  const W = 320, H = 90, lo = Math.min(...e.map((x) => x.score)) - 5, hi = Math.max(...e.map((x) => x.score)) + 5;
+  const xy = e.map((x, i) => [(i / (e.length - 1)) * W, H - ((x.score - lo) / (hi - lo || 1)) * H]);
+  const fmt = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return `<div class="ph-chart-in"><p class="label">Skin score over time</p>
+    <svg viewBox="-6 -10 ${W + 12} ${H + 20}" aria-label="Skin score from ${e[0].score} to ${e[e.length - 1].score}"><polyline points="${xy.map((p) => p.join(",")).join(" ")}"/>${xy.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="3.2"/><text x="${x}" y="${y - 8}">${e[i].score}</text>`).join("")}</svg>
+    <div class="ph-chart-x"><span>${fmt(e[0].t)}</span><span>${fmt(e[e.length - 1].t)}</span></div></div>`;
 }
 
 async function shrink(file) {
@@ -438,8 +451,9 @@ async function shrink(file) {
 }
 
 async function photos() {
-  const input = root.querySelector("#phIn"), grid = root.querySelector("#phGrid"), cmp = root.querySelector("#phCmp");
+  const input = root.querySelector("#phIn"), grid = root.querySelector("#phGrid"), cmp = root.querySelector("#phCmp"), chart = root.querySelector("#phChart");
   if (!grid) return;
+  chart.innerHTML = scoreChart();
   input.onchange = async () => {
     const f = input.files[0]; if (!f) return;
     input.value = "";
@@ -449,12 +463,16 @@ async function photos() {
   };
   let list = [];
   try { list = await allPhotos(); } catch { grid.innerHTML = `<p class="muted">Photos can't be saved in this browser (private mode?).</p>`; return; }
-  if (!list.length) { grid.innerHTML = `<p class="muted">No photos yet. Your first one is your "before".</p>`; cmp.hidden = true; cmp.innerHTML = ""; return; }
-  const urls = list.map((p) => URL.createObjectURL(p.blob));
   const fmt = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  grid.innerHTML = list.map((p, i) => `<figure><div class="td-ph-img"><img src="${urls[i]}" alt="Progress photo ${fmt(p.at)}">
+  if (!list.length) {
+    cmp.hidden = false;
+    cmp.innerHTML = `<div class="ph-empty"><b>Your "before" starts with your next scan</b><span>Scan in good light and the photo lands here automatically. Scan again each week to build your before and after.</span><a class="btn btn-ink btn-sm" href="start.html#scan">Scan now</a></div>`;
+    grid.innerHTML = ""; return;
+  }
+  const urls = list.map((p) => URL.createObjectURL(p.blob));
+  grid.innerHTML = `<p class="label ph-all">All photos</p>` + list.map((p, i) => `<figure><div class="td-ph-img"><img src="${urls[i]}" alt="Progress photo ${fmt(p.at)}" loading="lazy">
       <button type="button" class="td-ph-del" data-del="${p.id}" aria-label="Delete photo from ${fmt(p.at)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></button></div>
-      <figcaption>${fmt(p.at)}${i === 0 ? " · before" : ""}</figcaption></figure>`).join("");
+      <figcaption>${fmt(p.at)}${p.score != null ? ` · ${p.score}` : ""}${i === 0 ? " · before" : ""}</figcaption></figure>`).join("");
   grid.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => {
     if (!b.classList.contains("confirm")) { // first tap asks, second tap deletes
       grid.querySelectorAll(".td-ph-del.confirm").forEach((x) => { x.classList.remove("confirm"); x.innerHTML = b.innerHTML; });
@@ -464,13 +482,28 @@ async function photos() {
     }
     await tx("readwrite", (s) => s.delete(+b.dataset.del)); urls.forEach((u) => URL.revokeObjectURL(u)); photos();
   });
-  if (list.length < 2) { cmp.hidden = true; return; }
   cmp.hidden = false;
-  const a = list[0], b = list[list.length - 1];
-  cmp.innerHTML = `<div class="td-cmp-frame"><img src="${urls[list.length - 1]}" alt=""><img class="top" src="${urls[0]}" alt=""><span class="td-cmp-l">${fmt(a.at)}</span><span class="td-cmp-r">${fmt(b.at)}</span><i class="td-cmp-bar"></i></div>
-    <input type="range" min="0" max="100" value="50" aria-label="Compare before and after" class="td-cmp-range">`;
-  const frame = cmp.querySelector(".td-cmp-frame"), set = (v) => frame.style.setProperty("--x", v + "%");
-  cmp.querySelector("input").oninput = (e) => set(e.target.value); set(50);
+  if (list.length < 2) {
+    cmp.innerHTML = `<div class="ph-one"><img src="${urls[0]}" alt="Your before photo"><div><p class="label">Your before · ${fmt(list[0].at)}</p><b>Scan again next week to see your after.</b><span>Same spot, same light, straight on.</span></div></div>`;
+    return;
+  }
+  // Which comparison: first vs now, about a month ago vs now, last photo vs now.
+  const last = list.length - 1, DAYMS = 864e5;
+  const pick = (days) => { let k = 0; for (let i = 0; i < last; i++) if (list[last].at - list[i].at >= days * DAYMS) k = i; return k; };
+  const modes = [["first", "First vs now", 0], ["month", "A month ago", pick(28)], ["prev", "Last time", last - 1]].filter(([id, , k], i, arr) => i === 0 || k !== arr[0][2]);
+  const draw = (k) => {
+    const a = list[k], b = list[last];
+    const d = a.score != null && b.score != null ? b.score - a.score : null;
+    cmp.innerHTML = `<div class="ph-modes">${modes.map(([id, l, kk]) => `<button type="button" data-k="${kk}" aria-pressed="${kk === k}">${l}</button>`).join("")}</div>
+      <div class="td-cmp-frame"><img src="${urls[last]}" alt="Now"><img class="top" src="${urls[k]}" alt="Before">
+        <span class="td-cmp-l">${fmt(a.at)}${a.score != null ? ` · ${a.score}` : ""}</span><span class="td-cmp-r">Now${b.score != null ? ` · ${b.score}` : ""}</span><i class="td-cmp-bar"></i></div>
+      <input type="range" min="0" max="100" value="50" aria-label="Drag to compare before and after" class="td-cmp-range">
+      ${d != null ? `<p class="ph-delta ${d > 2 ? "up" : d < -2 ? "down" : ""}">${d > 2 ? `+${d} points since ${fmt(a.at)}` : d < -2 ? `${d} points since ${fmt(a.at)}. Check your light matches, then stick with the routine.` : `About the same as ${fmt(a.at)}. Skin changes show over weeks, not days.`}</p>` : ""}`;
+    const frame = cmp.querySelector(".td-cmp-frame"), set = (v) => frame.style.setProperty("--x", v + "%");
+    cmp.querySelector("input").oninput = (e) => set(e.target.value); set(50);
+    cmp.querySelectorAll("[data-k]").forEach((x) => x.onclick = () => draw(+x.dataset.k));
+  };
+  draw(0);
 }
 
 // ---------- Boot ----------

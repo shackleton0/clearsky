@@ -5,7 +5,7 @@ import { buildReport, measurementTable, skinTable } from "./engine.js";
 import { renderPlan, renderShop } from "./plan.js";
 import { initAiHair } from "./aihair.js";
 import { renderEssentials } from "./essentials.js";
-import { renderCheckin, skinQuality } from "./checkin.js";
+import { renderCheckin, skinQuality, lastScanHint } from "./checkin.js";
 import { initAuth, mountNavAccount, onAuth } from "./auth.js";
 import { gate, scramble, premium } from "./lock.js";
 import { drawOverlay, addChips, clearOverlay, addHairTint } from "./stageoverlay.js";
@@ -40,6 +40,17 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 mountNavAccount();
 onAuth(() => { if (last) renderReport(last); });
 initAuth();
+
+// ---------- Rescan: show how the last check-in was taken, so this one can match it ----------
+{
+  const h = lastScanHint(), steps = document.querySelector("#studio .studio-steps");
+  if (h && steps) {
+    const el = document.createElement("div"); el.className = "rescan-hint";
+    el.innerHTML = `<b>Match your last scan</b><span></span><small></small>`;
+    el.querySelector("span").textContent = h.text; el.querySelector("small").textContent = h.tip;
+    steps.after(el);
+  }
+}
 
 // ---------- Model ----------
 (async function loadModel() {

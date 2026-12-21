@@ -2,6 +2,7 @@
 // face shape, best cut), the one thing to do first, and one big "next step" into the app.
 // Everything else stays in "Your full report", folded so the page doesn't feel like homework.
 import { checkinSummary } from "./checkin.js";
+import { saveScanPhoto, deletePhoto, cropFace } from "./photostore.js";
 import { accountsOn, currentUser } from "./auth.js";
 
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -23,8 +24,9 @@ export function renderSummary(r, rep) {
 
   const skin = s.ok
     ? `<div class="rs-ring"><svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="${R}" class="bg"/><circle cx="55" cy="55" r="${R}" class="fg" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C * (1 - s.score / 100)}"/></svg><div><b>${s.score}</b><small>${esc(s.tier)}</small></div></div>
-       <div class="rs-skin-copy"><p class="label">Skin score</p><p class="rs-big">${s.score}<span>/100</span></p>
-       <p class="rs-hold">Holding you back: <b>${esc(s.focusLabel)}</b></p>${s.target ? `<p class="rs-target">Your target: ${s.target}</p>` : ""}</div>`
+       <div class="rs-skin-copy"><p class="label">Skin score <span class="rs-margin" title="Scores can move this much with light alone">±${s.margin}</span></p>
+       <p class="rs-hold">Holding you back: <b>${esc(s.focusLabel)}</b></p>${s.target ? `<p class="rs-target">Your target: ${s.target}</p>` : ""}
+</div>`
     : `<div class="rs-ring is-empty"><div><b>—</b><small>No score</small></div></div>
        <div class="rs-skin-copy"><p class="label">Skin score</p><p class="rs-hold">This photo wasn't clear enough to score your skin fairly.</p>
        <a class="btn btn-glass btn-sm" href="#studio">Retake close up, facing a window</a></div>`;
@@ -44,6 +46,9 @@ export function renderSummary(r, rep) {
           ${rep.colour?.palette?.length ? `<div class="rs-fact"><span class="rs-pal">${rep.colour.palette.slice(0, 4).map((c) => `<i style="--c:${esc(c.hex)}"></i>`).join("")}</span><div><small>Your colours</small><b>${esc(rep.colour.palette.slice(0, 2).map((c) => c.name).join(", "))}</b></div></div>` : ""}
         </div>
       </div>
+      ${s.ok ? `<div class="rs-notes">
+        ${s.shift ? `<p class="rs-light">Your light is ${esc(s.shift)} than last time, so part of any change may be the light. Scan where you did last time for a fair comparison.</p>` : ""}
+        <p class="rs-saved" data-rs-saved hidden>Saved to your progress photos on this phone · <button type="button" class="link" data-rs-undo>Undo</button></p></div>` : ""}
       ${first}
     </section>
 
@@ -65,6 +70,15 @@ export function renderSummary(r, rep) {
   let hb = head?.querySelector(".rs-head-go");
   if (head && !hb) { hb = document.createElement("a"); hb.className = "btn btn-ink rs-head-go"; head.append(hb); }
   if (hb) { hb.href = nextHref(); hb.innerHTML = `${signedOut ? "Start my free plan" : "Open my plan"} ${ARROW}`; }
+
+  // Good scans become progress photos automatically (this device only), so before/after just works.
+  if (s.ok && r.aligned && r.points) {
+    cropFace(r).then((blob) => blob && saveScanPhoto(blob, s.score)).then((id) => {
+      const note = box.querySelector("[data-rs-saved]"); if (!note || !id) return;
+      note.hidden = false;
+      note.querySelector("[data-rs-undo]").onclick = async () => { await deletePhoto(id); note.textContent = "Photo removed. It won't appear in your progress."; };
+    }).catch(() => { /* private mode: no photo storage */ });
+  }
 
   requestAnimationFrame(() => setTimeout(() => box.querySelectorAll(".rs-ring .fg").forEach((c) => (c.style.strokeDashoffset = c.dataset.off)), 250));
   box.querySelector("[data-rs-full]").onclick = () => document.getElementById("rpFull")?.scrollIntoView({ behavior: "smooth", block: "start" });

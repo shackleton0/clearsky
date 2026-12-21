@@ -3,8 +3,8 @@
 const KEY = "clearsky.tour.v1";
 const STEPS = [
   { tab: "look", title: "This is your look", text: "Your face shape, skin score and what suits you, all from your scan. Rescan once a week and watch the score move." },
-  { tab: "goals", title: "Set your own goals", text: "Tap a suggestion or write your own. Tick them off each day to build streaks." },
-  { tab: "daily", title: "Your daily steps", text: "Today's skin routine, the forecast and a 10-minute workout. A few minutes a day is all it takes." },
+  { tab: "progress", title: "Watch yourself change", text: "Each good scan saves a photo here. Slide between your first and latest to see the difference." },
+  { tab: "daily", title: "Your daily steps", text: "Your skin routine for today. Set your own goals on the Goals tab and tick them off to build streaks." },
 ];
 
 const seen = () => { try { return localStorage.getItem(KEY) === "1"; } catch { return true; } };

@@ -95,3 +95,15 @@ ClearSky is a website, not an installable app: no manifest, no install prompts, 
 earlier app version. `about.html` and `app.html` just redirect to the home page.
 The home page doesn't load the face model; the scan runs on `start.html`, which copies the scan
 and results layout from the hidden `#scanParts` block in `index.html`.
+
+## Trust and progress
+
+- Every skin score shows a ± range (`scoreMargin` in `checkin.js`), and each check-in stores its light
+  (brightness, evenness, time of day). If the light clearly differs from last time, the change is
+  flagged as possibly the light instead of shown as progress (`lightShift`).
+- Before a rescan, the scan screen shows when and in what light the last check-in was ("Match your last scan").
+- Good scans save a levelled face crop as a progress photo in this browser only (`photostore.js`,
+  IndexedDB), with Undo on the results. The Progress tab leads with the before/after slider
+  (first vs now, a month ago, last time), the change in points, and the score chart.
+- Daily keeps the skin routine, forecast and check-in up front; workouts, body habits and products
+  are folded under "Body & lifestyle".
