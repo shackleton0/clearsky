@@ -12,9 +12,9 @@ try { if (new URLSearchParams(location.search).has("invite")) localStorage.setIt
 
 // ---------- App shell: bottom tab bar on phones and in the installed app ----------
 const TABS = [
-  ["today.html", "Today", '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z"/>'],
+  ["today.html#look", "Today", '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z"/>'],
   ["start.html#scan", "Scan", '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.5"/>'],
-  ["products.html", "Products", '<path d="M5.5 8h13l-1 12.5h-11z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>'],
+  ["today.html#goals", "Goals", '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".9"/>'],
   ["pricing.html", "Plus", '<path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.4l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>'],
   ["account.html", "Account", '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/>'],
 ];
@@ -24,10 +24,16 @@ function mountTabs() {
   const standalone = isStandalone();
   if (standalone) document.documentElement.classList.add("app-mode");
   if (!appPages.includes(page) && (!standalone || page === "index.html" || page === "")) return;
-  const active = page === "checkout.html" ? "pricing.html" : page;
+  const activeHref = () => {
+    if (page === "checkout.html") return "pricing.html";
+    if (page === "today.html") return location.hash === "#goals" ? "today.html#goals" : "today.html#look";
+    if (page === "start.html") return "start.html#scan";
+    return page;
+  };
+  const active = activeHref();
   const bar = document.createElement("nav");
   bar.className = "tabbar"; bar.setAttribute("aria-label", "App");
-  bar.innerHTML = TABS.map(([href, label, d]) => `<a href="${href}" ${href.split("#")[0] === active ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg><span>${label}</span></a>`).join("");
+  bar.innerHTML = TABS.map(([href, label, d]) => `<a href="${href}" ${href === active ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg><span>${label}</span></a>`).join("");
   const blob = document.createElement("i"); blob.className = "tab-blob"; bar.prepend(blob);
   document.body.append(bar);
   document.documentElement.classList.add("has-tabbar");
@@ -36,6 +42,8 @@ function mountTabs() {
     blob.style.width = `${a.offsetWidth}px`; blob.style.transform = `translateX(${a.offsetLeft}px)`; if (instant) requestAnimationFrame(() => (blob.style.transition = "")); };
   requestAnimationFrame(() => place(bar.querySelector('[aria-current="page"]'), true));
   addEventListener("resize", () => place(bar.querySelector('[aria-current="page"]'), true));
+  const sync = () => { const h = activeHref(); bar.querySelectorAll("a").forEach((x) => x.getAttribute("href") === h ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current")); place(bar.querySelector('[aria-current="page"]')); };
+  addEventListener("hashchange", sync); addEventListener("clearsky:tab", sync);
   bar.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => { bar.querySelectorAll("a").forEach((x) => x.removeAttribute("aria-current")); a.setAttribute("aria-current", "page"); place(a); }));
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountTabs); else mountTabs();

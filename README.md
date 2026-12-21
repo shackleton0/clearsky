@@ -79,3 +79,5 @@ Today opens on **Your look**: face shape, the skin score gauge with its four sub
 **Your goals** (`goals.js`, free): people set their own goals: daily habits with streaks, number targets with a progress bar (skin-score goals update from each scan) and one-off goals. Suggestions come from the scan. Synced with the account like the rest of Today.
 
 **Forecast**: until someone sets their location, the card shows a real forecast for Newport Beach, CA, marked "Sample", with a "Set my location" button (`SAMPLE_LOC` in `daily.js`).
+
+**Tabs and tour**: Today is four tabs (Your look, Goals, Daily, Progress) kept in the URL hash, so `today.html#goals` opens Goals. The phone bottom bar is Today, Scan, Goals, Plus, Account (Products is still in the top menu and on the Daily tab). First visit after a scan shows a 3-step tour (`tour.js`) with Skip on every step; it never shows again after it's finished or skipped.

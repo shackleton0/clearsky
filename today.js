@@ -79,6 +79,7 @@ function render() {
   const goals = loadGoals(), dailyGoals = goals.filter((g) => g.kind === "daily"), goalsDone = dailyGoals.filter((g) => g.done?.[dk()]).length;
   const hello = st.n >= 3 ? `${st.n} days in a row. Keep it going.` : dayN === 1 ? "Day one. Here's your face, read. Set a goal and start there." : "Your look, your goals and today's steps, all in one place.";
 
+  const tab = currentTab();
   root.innerHTML = `
     <header class="td-hero">
       <p class="label">${esc(date)}</p>
@@ -91,40 +92,79 @@ function render() {
         <div class="td-stat"><small>Body today</small><b>${Math.round(bodyToday() * 100)}%</b><span class="td-stat-sub">${strengthWeek()}/3 workouts</span></div>
       </div>
     </header>
-    <nav class="td-tabs" aria-label="Jump to">
-      <a href="#looks">Your look</a><a href="#goals">Goals</a><a href="#routine">Routine</a><a href="#bodyzone">Body</a><a href="#photos">Progress</a>
+    <nav class="td-tabs" role="tablist" aria-label="Today">
+      ${TABS.map(([id, label]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${id === tab}">${label}${badge(id, open)}</button>`).join("")}
     </nav>
     ${plus ? "" : open ? `<p class="td-trial"><span>Free preview</span>${t.left} day${t.left === 1 ? "" : "s"} left to try everything on this page.${t.invited ? " (2 weeks, thanks to your invite)" : ""}</p>` : ""}
     <div class="td-install glass" id="tdInstall" hidden></div>
-    ${looksCard()}
-    <section class="td-fact"><span class="td-fact-ic" aria-hidden="true">✦</span><div><small>Today's fact</small><p>${esc(factOfDay())}</p></div></section>
-    <div class="td-duo">
+
+    <div class="td-panel" data-panel="look" ${tab === "look" ? "" : "hidden"}>
+      ${looksCard()}
+      <section class="td-fact"><span class="td-fact-ic" aria-hidden="true">✦</span><div><small>Today's fact</small><p>${esc(factOfDay())}</p></div></section>
+      ${readCard(insight, plus)}
+      ${nextUp("goals", "Next: set your goals", "Pick what you want to change and tick it off as you go.")}
+    </div>
+
+    <div class="td-panel" data-panel="goals" ${tab === "goals" ? "" : "hidden"}>
       ${goalsHTML(me)}
+      <section class="td-card glass td-program ${open ? "" : "is-locked"}">${program()}${open ? "" : lockCard("Daily programs", "A small task each day for 30 days: clearer skin, a stronger body, sharper habits, your best cut.")}</section>
+      ${nextUp("daily", "Next: today's steps", "Your routine, the forecast and a 10-minute workout.")}
+    </div>
+
+    <div class="td-panel" data-panel="daily" ${tab === "daily" ? "" : "hidden"}>
       ${briefingHTML(oneThing(open))}
-    </div>
-    ${readCard(insight, plus)}
-    <div class="td-grid">
-      <section class="td-card glass td-routine ${open ? "" : "is-locked"}" id="routine">
-        <header><p class="label">Skin routine</p><h2>Today's steps</h2></header>
-        ${checklist("am", "Morning", SUN)}${checklist("pm", "Evening", MOON)}
-        ${history()}
-        <button type="button" class="btn btn-glass btn-sm td-remind">Add daily reminders to my calendar</button>
-        ${open ? "" : lockCard("Keep your streak going", "Tick off your routine, build streaks and get daily reminders with Plus.")}
-      </section>
-      <div class="td-side">
-        ${workoutHTML(open, me.firstAt).replace(/<\/section>$/, (open ? "" : lockCard("10-minute workouts", "No equipment. Upper, lower and core days that get a little harder each week.")) + "</section>")}
-        ${checkinHTML(plus, (k) => complete(days()[k]))}
-        <section class="td-card glass td-program ${open ? "" : "is-locked"}">${program()}${open ? "" : lockCard("Daily programs", "A small task each day for 30 days: clearer skin, a stronger body, sharper habits, your best cut.")}</section>
-        ${productsCard()}
-        ${inviteCard(plus, t)}
+      <div class="td-grid">
+        <section class="td-card glass td-routine ${open ? "" : "is-locked"}" id="routine">
+          <header><p class="label">Skin routine</p><h2>Today's steps</h2></header>
+          ${checklist("am", "Morning", SUN)}${checklist("pm", "Evening", MOON)}
+          ${history()}
+          <button type="button" class="btn btn-glass btn-sm td-remind">Add daily reminders to my calendar</button>
+          ${open ? "" : lockCard("Keep your streak going", "Tick off your routine, build streaks and get daily reminders with Plus.")}
+        </section>
+        <div class="td-side">
+          ${workoutHTML(open, me.firstAt).replace(/<\/section>$/, (open ? "" : lockCard("10-minute workouts", "No equipment. Upper, lower and core days that get a little harder each week.")) + "</section>")}
+          ${checkinHTML(plus, (k) => complete(days()[k]))}
+        </div>
       </div>
-      <section class="td-card glass td-photos ${open ? "" : "is-locked"}" id="photos">${photosShell()}${open ? "" : lockCard("See your progress", "Same-angle photos with a before-and-after slider. They never leave your phone.")}</section>
+      <div class="td-bodyzone">
+      ${bodyHTML(open).replace("</section>", (open ? "" : lockCard("Your whole body", "Daily habits for movement, sleep, food and posture, with your week at a glance.")) + "</section>")}
+      </div>
+      ${productsCard()}
     </div>
-    <div id="bodyzone" class="td-bodyzone">
-    ${bodyHTML(open).replace("</section>", (open ? "" : lockCard("Your whole body", "Daily habits for movement, sleep, food and posture, with your week at a glance.")) + "</section>")}
+
+    <div class="td-panel" data-panel="progress" ${tab === "progress" ? "" : "hidden"}>
+      <section class="td-card glass td-photos ${open ? "" : "is-locked"}" id="photos">${photosShell()}${open ? "" : lockCard("See your progress", "Same-angle photos with a before-and-after slider. They never leave your phone.")}</section>
+      ${inviteCard(plus, t)}
     </div>
     <p class="td-fine">${syncing() ? "Your progress is saved to your account and syncs across devices. Photos stay on this device." : `Saved in this browser only. <a href="account.html?next=today.html">Sign in</a> to keep your progress on any device.`} Not medical advice: if spots are painful, deep or scarring, see a doctor.</p>`;
   wire(open);
+}
+
+// ---------- Tabs ----------
+// Today is split into four short screens instead of one long scroll. The tab is kept in the
+// address (#look, #goals, #daily, #progress) so the phone's bottom bar and links can open one.
+const TABS = [["look", "Your look"], ["goals", "Goals"], ["daily", "Daily"], ["progress", "Progress"]];
+const TAB_KEY = "clearsky.tab.v1";
+function currentTab() {
+  const h = location.hash.replace("#", "");
+  if (TABS.some(([id]) => id === h)) return h;
+  try { const t = localStorage.getItem(TAB_KEY); if (TABS.some(([id]) => id === t)) return t; } catch { /* private mode */ }
+  return "look";
+}
+function badge(id, open) {
+  if (id === "goals") { const g = loadGoals().filter((x) => x.kind === "daily"); const left = g.filter((x) => !x.done?.[dk()]).length; return left ? `<i class="td-badge">${left}</i>` : ""; }
+  if (id === "daily" && open) { const rec = days()[dk()] || {}; const left = ["am", "pm"].reduce((n, w) => n + steps(w).filter((x) => !(rec[w] || []).includes(x.key)).length, 0); return left ? `<i class="td-badge">${left}</i>` : ""; }
+  return "";
+}
+const nextUp = (id, h, p) => `<button type="button" class="td-next glass" data-tab-go="${id}"><span><b>${esc(h)}</b><small>${esc(p)}</small></span><i aria-hidden="true">→</i></button>`;
+export function showTab(id, scroll = true) {
+  if (!TABS.some(([x]) => x === id)) return;
+  root.querySelectorAll("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== id; });
+  root.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === id));
+  try { localStorage.setItem(TAB_KEY, id); } catch { /* private mode */ }
+  window.history.replaceState(null, "", `#${id}`);
+  window.dispatchEvent(new Event("clearsky:tab")); // keeps the bottom bar's Today / Goals highlight in step
+  if (scroll) root.querySelector(".td-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 // Your look: the scan, front and centre. Face shape, skin score with sub-scores, what suits you, and
@@ -314,6 +354,9 @@ function empty() {
 
 function wire(open) {
   installCard();
+  root.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+  root.querySelectorAll("[data-tab-go]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tabGo)));
+  showTab(currentTab(), false);
   wireBriefing(root, render);
   wireCheckin(root, render);
   wireGoals(root, me, render);
@@ -424,6 +467,8 @@ async function photos() {
 }
 
 // ---------- Boot ----------
+window.addEventListener("hashchange", () => showTab(currentTab()));
 window.addEventListener("clearsky:synced", () => { me = loadMe(); render(); });
 render();
+if (me) import("./tour.js").then((m) => m.maybeTour(showTab)).catch((e) => console.warn("tour", e));
 if (accountsOn()) { mountNavAccount(); onAuth(render); initAuth().then(render); }
