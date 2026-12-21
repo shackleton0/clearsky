@@ -1,6 +1,6 @@
 // Offline + instant loading for the installed app. Our own files are served from the cache right
 // away and refreshed in the background, so the app opens instantly and updates on the next open.
-const CACHE = "clearsky-v11";
+const CACHE = "clearsky-v12";
 const SHELL = ["today.html", "products.html", "start.html", "account.html", "pricing.html", "index.html", "about.html", "styles.css", "landing.js",
   "today.js", "daily.js", "goals.js", "tour.js", "resultsui.js", "body.js", "checkin.js", "insights.js", "products-page.js", "plan.js", "products.js", "programs.js", "snapshot.js", "barber.js", "engine.js", "sync.js", "auth.js",
   "config.js", "lock.js", "aihair.js", "share.js", "pwa.js", "region.js", "manifest.webmanifest", "icons/icon-192.png"];

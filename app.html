@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>Clearsky — Get the app</title>
+  <meta name="description" content="How a Clearsky scan works, from capture to your plan, in six on-device steps." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200;300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script>document.documentElement.classList.add("js")</script>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><radialGradient id='g' cx='.35' cy='.3'><stop offset='0' stop-color='white'/><stop offset='1' stop-color='%2393b8dc'/></radialGradient></defs><circle cx='32' cy='32' r='28' fill='url(%23g)'/></svg>" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#eef4fb" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Clearsky" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Clearsky" />
+  <meta property="og:title" content="Clearsky — Get the app" />
+  <meta property="og:description" content="How a Clearsky scan works, from capture to your plan, in six on-device steps." />
+  <meta property="og:url" content="https://shackleton0.github.io/clearsky/process.html" />
+  <meta property="og:image" content="https://shackleton0.github.io/clearsky/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://shackleton0.github.io/clearsky/og.png" />
+  <script type="module" src="pwa.js"></script>
+</head>
+<body>
+  <!-- ambient aura behind the glass -->
+  <div class="aura" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span>
+  </div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="liquid" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="noise">
+        <animate attributeName="baseFrequency" dur="18s" values="0.008 0.012;0.012 0.008;0.008 0.012" repeatCount="indefinite" />
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="28" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </svg>
+
+  <header class="nav" id="nav">
+    <a href="index.html" class="wordmark" aria-label="Clearsky">clear<span>sky</span></a>
+    <nav>
+      <a href="process.html">How it works</a>
+      <a href="start.html">Scan</a>
+      <a href="today.html">Today</a>
+      <a href="products.html">Products</a>
+      <a href="pricing.html">Plus</a>
+      <a href="app.html">Get the app</a>
+    </nav>
+    <button class="nav-menu" type="button" aria-label="Open menu" aria-expanded="false"><i></i><i></i></button>
+    <a href="start.html" class="btn btn-ink btn-sm">Begin</a>
+  </header>
+
+  <main id="top">
+    <section id="app" class="section app-page">
+      <header class="section-head reveal">
+        <p class="label">Get the app</p>
+        <h2>Clearsky on your<br /><em>home screen.</em></h2>
+        <p class="pricing-lead">No app store needed. It installs straight from this website in about 10 seconds, opens full-screen like any other app and works without signal.</p>
+      </header>
+      <div class="app-install glass reveal" id="appInstall" hidden>
+        <span><b>Your browser can install Clearsky right now.</b><small>One tap and it's on your home screen.</small></span>
+        <button type="button" class="btn btn-ink" id="appInstallBtn">Install the app</button>
+      </div>
+      <div class="app-ways">
+        <article class="glass card reveal app-way" data-os="ios">
+          <p class="app-os"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>iPhone &amp; iPad</p>
+          <ol>
+            <li><b>Open this site in Safari</b><span>shackleton0.github.io/clearsky</span></li>
+            <li><b>Tap the Share button</b><span>The square with an arrow, at the bottom of the screen <i class="ico-share"><svg viewBox="0 0 16 16"><path d="M8 10V2M5 5l3-3 3 3M3 8v5h10V8"/></svg></i></span></li>
+            <li><b>Tap "Add to Home Screen"</b><span>Scroll down the menu if you don't see it, then tap Add.</span></li>
+          </ol>
+        </article>
+        <article class="glass card reveal app-way" data-os="android">
+          <p class="app-os"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Android</p>
+          <ol>
+            <li><b>Open this site in Chrome</b><span>shackleton0.github.io/clearsky</span></li>
+            <li><b>Tap the ⋮ menu</b><span>Top right corner of Chrome.</span></li>
+            <li><b>Tap "Install app"</b><span>On some phones it says "Add to Home screen". Then tap Install.</span></li>
+          </ol>
+        </article>
+        <article class="glass card reveal app-way" data-os="desktop">
+          <p class="app-os"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></svg>Computer</p>
+          <ol>
+            <li><b>Open this site in Chrome or Edge</b><span>shackleton0.github.io/clearsky</span></li>
+            <li><b>Click the install icon</b><span>It's at the right end of the address bar, a small screen with a down arrow.</span></li>
+            <li><b>Click Install</b><span>Clearsky opens in its own window and shows up with your apps.</span></li>
+          </ol>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span class="wordmark" aria-label="Clearsky">clear<span>sky</span></span>
+    <small class="footer-home">Based in Newport Beach, California</small>
+    <p>All analysis runs locally in your browser. Not medical advice.</p>
+  </footer>
+
+  <script src="motion.js" defer></script>
+  <script type="module" src="home-app.js"></script>
+  <script>
+    const nav = document.getElementById("nav");
+    const onScroll = () => nav.classList.toggle("scrolled", scrollY > 12);
+    addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  </script>
+  <script type="module">import { mountNavAccount, initAuth } from "./auth.js"; mountNavAccount(); initAuth();</script>
+</body>
+</html>
