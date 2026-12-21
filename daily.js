@@ -155,7 +155,7 @@ export function checkinHTML(plus, routineDone) {
   return `<section class="td-card glass ci" id="ci">
     <header class="ci-head"><div><p class="label">Daily check-in · ${n} day${n === 1 ? "" : "s"} logged</p><h2>${done ? "Logged for today" : "How are you today?"}</h2></div>${done ? `<button type="button" class="link" data-ci-edit>Edit</button>` : ""}</header>
     ${done ? `<p class="ci-sum">${Q.map(([k, , opts]) => `<span>${esc(opts.find(([v]) => v === today[k])?.[1] || "")}</span>`).join("")}</p>`
-      : `<div class="ci-qs">${Q.map(([k, label, opts]) => `<div class="ci-q"><small>${esc(label)}</small><div class="ci-opts">${opts.map(([v, t]) => `<button type="button" data-ci="${k}" data-v="${v}" aria-pressed="${today[k] === v}">${esc(t)}</button>`).join("")}</div></div>`).join("")}</div>`}
+      : `<p class="ci-prog">Question <b data-ci-n>${Math.min(Q.length, Q.findIndex(([k]) => today[k] == null) + 1)}</b> of ${Q.length} · tap an answer</p><div class="ci-qs">${Q.map(([k, label, opts], i) => `<div class="ci-q ${i === Q.findIndex(([kk]) => today[kk] == null) ? "is-current" : ""}"><small>${esc(label)}</small><div class="ci-opts">${opts.map(([v, t]) => `<button type="button" data-ci="${k}" data-v="${v}" aria-pressed="${today[k] === v}">${esc(t)}</button>`).join("")}</div></div>`).join("")}</div>`}
     ${bars}
     <p class="ci-note">${n < 5 ? `${5 - n} more check-in${5 - n === 1 ? "" : "s"} until your first pattern.` : "Your patterns are in Clearsky's read, at the top of Today."}</p>
   </section>`;
@@ -170,7 +170,9 @@ export function wireCheckin(root, rerender) {
     const slim = {}; keep.forEach((k) => (slim[k] = log[k]));
     put(LOG, slim); pushSoon();
     box.querySelectorAll(`[data-ci="${b.dataset.ci}"]`).forEach((x) => x.setAttribute("aria-pressed", x === b));
-    if (Q.every(([k]) => d[k] != null)) setTimeout(rerender, 250);
+    if (Q.every(([k]) => d[k] != null)) return setTimeout(rerender, 250);
+    const next = Q.findIndex(([k]) => d[k] == null), qs = box.querySelectorAll(".ci-q");
+    setTimeout(() => { qs.forEach((q, i) => q.classList.toggle("is-current", i === next)); const n = box.querySelector("[data-ci-n]"); if (n) n.textContent = next + 1; }, 180);
   }));
   box.querySelector("[data-ci-edit]")?.addEventListener("click", () => {
     const log = loadLog(); const d = log[dk()] || {}; delete d.stress; log[dk()] = d; put(LOG, log); rerender();

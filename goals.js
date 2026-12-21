@@ -89,7 +89,7 @@ export function goalsHTML(me) {
         <input name="title" maxlength="60" required placeholder="e.g. Clear up my forehead, Lose 5 kg, Grow my hair out" aria-label="Your goal">
         <div class="gl-form-row">
           <select name="kind" aria-label="How to track it"><option value="daily">Tick it every day</option><option value="number">Reach a number</option><option value="once">Do it once</option></select>
-          <select name="area" aria-label="Area"><option value="looks">Looks</option><option value="skin">Skin</option><option value="body">Body</option><option value="habit">Habit</option></select>
+          <select name="area" aria-label="Area"><option value="habit">Habit</option><option value="looks">Looks</option><option value="skin">Skin</option><option value="body">Body</option></select>
         </div>
         <div class="gl-form-row gl-nums" hidden>
           <input name="start" inputmode="decimal" placeholder="Where you are now" aria-label="Where you are now">
@@ -101,6 +101,13 @@ export function goalsHTML(me) {
     </div>
   </section>`;
 }
+
+const AREA_WORDS = [
+  ["skin", /skin|acne|spot|pimple|breakout|clear|pore|redness|spf|sunscreen|moistur|forehead|scar|oil|dark circle|under.?eye/i],
+  ["body", /kg|lb|pound|weight|lose|gain|muscle|gym|run|walk|push.?up|workout|train|fit|abs|sleep|step|cardio|protein|bulk|cut down/i],
+  ["looks", /hair|cut|beard|jaw|brow|frame|glasses|style|outfit|look|teeth|smile|posture|fade|grow/i],
+];
+const guessArea = (t) => (AREA_WORDS.find(([, re]) => re.test(t)) || ["habit"])[0];
 
 export function wireGoals(root, me, rerender) {
   const box = root.querySelector("#goals"); if (!box) return;
@@ -123,6 +130,10 @@ export function wireGoals(root, me, rerender) {
   if (form) {
     const nums = form.querySelector(".gl-nums");
     form.kind.addEventListener("change", () => { nums.hidden = form.kind.value !== "number"; });
+    // Pick the likely area as they type; they can still change it.
+    let touched = false;
+    form.area.addEventListener("change", () => { touched = true; });
+    form.title.addEventListener("input", () => { if (!touched) form.area.value = guessArea(form.title.value); });
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const title = form.title.value.trim(); if (!title) return;

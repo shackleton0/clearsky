@@ -140,6 +140,19 @@ function render() {
   wire(open);
 }
 
+// Long detail (the workout's moves, the body week grid) stays one tap away so Daily reads as a short list.
+const openFolds = new Set();
+function fold(card, hide, label, countSel) {
+  const box = root.querySelector(card); if (!box || box.classList.contains("is-locked")) return;
+  const els = hide.flatMap((h) => [...box.querySelectorAll(h)]); if (!els.length) return;
+  const n = countSel ? box.querySelectorAll(countSel).length : 0;
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "fold-btn"; btn.textContent = label(n);
+  const set = (open) => { els.forEach((e) => e.classList.toggle("fold-hide", !open)); btn.setAttribute("aria-expanded", open); btn.textContent = open ? "Hide" : label(n); open ? openFolds.add(card) : openFolds.delete(card); };
+  btn.onclick = () => set(btn.getAttribute("aria-expanded") !== "true");
+  if (card === "#bd") box.querySelector(".bd-list").after(btn); else els[0].before(btn); set(openFolds.has(card));
+}
+
 // ---------- Tabs ----------
 // Today is split into four short screens instead of one long scroll. The tab is kept in the
 // address (#look, #goals, #daily, #progress) so the phone's bottom bar and links can open one.
@@ -348,7 +361,7 @@ const lockCard = (h, p) => `<div class="td-lock"><span class="td-lock-ic">${LOCK
 function empty() {
   root.innerHTML = `<div class="td-empty glass">
     <p class="label">Today</p><h1>Scan first, then come back here.</h1>
-    <p class="muted">Your daily routine, streaks, 30-day programs and progress photos are built from your scan. It takes about a minute and nothing leaves your device.</p>
+    <p class="muted">Your face shape, skin score, best cut and colours, plus goals and a daily routine, all come from one scan. It takes about a minute and nothing leaves your device.</p>
     <a class="btn btn-ink" href="start.html">Start my scan</a></div>`;
 }
 
@@ -357,6 +370,8 @@ function wire(open) {
   root.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
   root.querySelectorAll("[data-tab-go]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tabGo)));
   showTab(currentTab(), false);
+  fold("#wo", [".wo-list", ".wo-fine"], (n) => `Show the ${n} moves`, ".wo-list > li");
+  fold("#bd", [".bd-list > li:nth-child(n+4)", ".bd-week"], (n) => `Show ${n} more habits and your week`, ".bd-list > li:nth-child(n+4)");
   wireBriefing(root, render);
   wireCheckin(root, render);
   wireGoals(root, me, render);

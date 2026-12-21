@@ -24,7 +24,7 @@ body {
   margin: 0; color: var(--ink);
   background: linear-gradient(180deg, #e6f0fb 0%, var(--bg) 38%, #f6f9fc 70%, #e9f2fb 100%) fixed;
   font-family: var(--sans); font-weight: 300; font-size: 16px; line-height: 1.7;
-  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  -webkit-font-smoothing: antialiased; overflow-x: clip;
 }
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -2334,3 +2334,16 @@ input, textarea, select { scroll-margin-block: 96px 40vh; }
 .tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(79,127,174,.22); }
 .tour-dots i.on { width: 18px; border-radius: 99px; background: var(--steel); }
 .tour-skip { font-size: .86rem; color: var(--ink-3); }
+
+/* Usability pass: sticky tabs, folded detail, one check-in question at a time */
+.td-tabs { width: auto; max-width: none; margin-left: -2px; margin-right: -2px; }
+@media (min-width: 861px) { .td-tabs { width: max-content; } }
+.gl-head .btn { white-space: nowrap; flex: none; }
+.fold-hide { display: none !important; }
+.fold-btn { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 14px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(79,127,174,.2); background: #fff; font: inherit; font-size: .86rem; color: var(--ink-2); cursor: pointer; }
+.fold-btn::after { content: "▾"; font-size: .8rem; transition: transform .2s; }
+.fold-btn[aria-expanded="true"]::after { transform: rotate(180deg); }
+.ci-qs .ci-q:not(.is-current) { display: none; }
+.ci-prog { margin: -6px 0 10px; font-size: .78rem; color: var(--ink-3); }
+.ci-qs .ci-q.is-current small { font-size: 1rem; color: var(--ink); margin-bottom: 10px; }
+.ci-qs .ci-q.is-current { animation: tdIn .3s var(--out); }
