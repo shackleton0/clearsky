@@ -112,7 +112,7 @@ function renderDone() {
 }
 
 // ---------- The scan runs right here, inside the flow ----------
-// The studio and report markup is taken from about.html so there is one copy of it,
+// The studio and report markup is taken from index.html so there is one copy of it,
 // then app.js is loaded to drive it. Nobody is sent to the main site.
 const qz = document.getElementById("qz"), scanBox = document.getElementById("qzScan");
 let scanReady = null;
@@ -123,7 +123,7 @@ async function openScan() {
   history.replaceState(null, "", "start.html#scan");
   scrollTo({ top: 0 });
   if (!scanReady) scanReady = (async () => {
-    const doc = new DOMParser().parseFromString(await (await fetch("about.html")).text(), "text/html");
+    const doc = new DOMParser().parseFromString(await (await fetch("index.html")).text(), "text/html");
     for (const id of ["studio", "report", "principles"]) {
       const el = doc.getElementById(id); if (!el) continue;
       el.classList.remove("reveal"); el.querySelectorAll(".reveal").forEach((x) => x.classList.remove("reveal"));
@@ -133,15 +133,8 @@ async function openScan() {
     await import("./app.js");
   })().catch((e) => { console.error(e); scanBox.innerHTML = `<p class="qz-text" style="text-align:center">The scanner couldn't load. Check your connection and refresh.</p>`; });
 }
-// After the first scan: a bar to continue to the dashboard, and the app suggestion once.
-window.addEventListener("clearsky:report", () => {
-  if (!document.querySelector(".qz-continue")) {
-    const b = document.createElement("div"); b.className = "qz-continue";
-    b.innerHTML = `<span><b>Your plan is ready${answers.name ? `, ${esc(answers.name)}` : ""}.</b><small>Your routine, products and daily forecast are on your dashboard.</small></span><a class="btn btn-ink" href="today.html">Open my dashboard</a>`;
-    document.body.append(b); requestAnimationFrame(() => b.classList.add("on"));
-  }
-  // The add-to-home-screen offer lives as a card on Today, never as a pop-up over the report.
-});
+// After a scan, the results page itself carries the next step ("Open my plan"), with a bar that
+// follows once it scrolls away (resultsui.js). No extra pop-ups here.
 
 function closeScan() {
   qz.classList.remove("is-scan"); scanBox.hidden = true; stage.hidden = false; skip.hidden = false;

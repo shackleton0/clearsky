@@ -12,7 +12,6 @@ import { briefingHTML, wireBriefing, checkinHTML, wireCheckin, loadLog } from ".
 import { accountsOn, initAuth, mountNavAccount, onAuth, currentUser, displayName, startTrial } from "./auth.js";
 import { analyse, factOfDay, greeting } from "./insights.js";
 import { shareInvite } from "./share.js";
-import { onInstallable, isStandalone, isIOS } from "./pwa.js";
 import { pushSoon, syncing } from "./sync.js";
 import { bodyHTML, workoutHTML, wireBody, bodyToday, bodyDay, strengthWeek } from "./body.js";
 import { goalsHTML, wireGoals, loadGoals } from "./goals.js";
@@ -106,7 +105,6 @@ function render() {
     </nav>
     ${plus ? "" : t.needsAccount ? `<section class="td-start glass"><div><b>Start your free 7-day trial</b><span>Add your email to unlock your routine, goals, workouts and progress photos. No card needed.</span></div><a class="btn btn-ink btn-sm" href="${TRIAL_URL}">Start free trial</a></section>`
       : open ? `<p class="td-trial"><span>Free trial</span>${t.left} day${t.left === 1 ? "" : "s"} left to try everything on this page.${t.invited ? " (2 weeks, thanks to your invite)" : ""}</p>` : ""}
-    <div class="td-install glass" id="tdInstall" hidden></div>
 
     <div class="td-panel" data-panel="look" ${tab === "look" ? "" : "hidden"}>
       ${looksCard()}
@@ -299,24 +297,6 @@ function inviteCard(plus, t) {
 }
 
 const INSTALL_KEY = "clearsky.installcard.v1";
-function installCard() {
-  const el = root.querySelector("#tdInstall");
-  if (!el || isStandalone()) return;
-  try { if (localStorage.getItem(INSTALL_KEY) === "hide") return; } catch { /* private mode */ }
-  const icon = '<img src="icons/icon-192.png" alt="" width="48" height="48">';
-  const close = '<button type="button" class="td-install-x" aria-label="Hide">×</button>';
-  const show = (body) => {
-    el.innerHTML = `${icon}<div>${body}</div>${close}`; el.hidden = false;
-    el.querySelector(".td-install-x").onclick = () => { el.hidden = true; try { localStorage.setItem(INSTALL_KEY, "hide"); } catch { /* private mode */ } };
-  };
-  if (isIOS()) return show(`<b>Put Clearsky on your home screen</b><span>Tap the Share button <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M5 5l3-3 3 3M3 8v5h10V8"/></svg> in Safari, then <b>Add to Home Screen</b>. It opens like an app.</span>`);
-  onInstallable((ev) => {
-    show(`<b>Install Clearsky</b><span>Open your routine in one tap, like an app.</span>`);
-    const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-ink btn-sm"; b.textContent = "Install";
-    b.onclick = async () => { ev.prompt(); const r = await ev.userChoice.catch(() => null); if (r?.outcome === "accepted") el.hidden = true; };
-    el.querySelector("div").after(b);
-  });
-}
 
 function ring(n) {
   const p = Math.min(1, n / 30), r = 26, c = 2 * Math.PI * r;
@@ -379,7 +359,6 @@ function empty() {
 }
 
 function wire(open) {
-  installCard();
   root.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
   root.querySelectorAll("[data-tab-go]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tabGo)));
   showTab(currentTab(), false);

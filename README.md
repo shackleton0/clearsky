@@ -87,3 +87,11 @@ Today opens on **Your look**: face shape, the skin score gauge with its four sub
 The 7-day free trial now needs an account: signed-out visitors see "Start your free 7-day trial" (email sign-up, no card). The trial start is stored on the server (`profiles.trial_started_at`, set once by `start_trial()`), so it can't be restarted by clearing the browser.
 
 `admin.html` lists every account with status (on trial with days left, paying, access code, trial ended, no trial yet), sign-up date and last active, plus a CSV download. It shows no names, photos or scan data. Only emails in `public.admins` can load it: run the new parts of `supabase.sql`, then `insert into public.admins (email) values ('you@example.com');`.
+
+## Website only
+
+ClearSky is a website, not an installable app: no manifest, no install prompts, no offline worker.
+`sw.js` is a retired worker that clears old caches and removes itself for anyone who installed the
+earlier app version. `about.html` and `app.html` just redirect to the home page.
+The home page doesn't load the face model; the scan runs on `start.html`, which copies the scan
+and results layout from the hidden `#scanParts` block in `index.html`.

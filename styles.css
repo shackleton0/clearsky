@@ -2520,3 +2520,26 @@ body:not(:has(#report:not([hidden]))) #principles { display: none; }
 .app-page { padding-top: clamp(120px, 16vh, 160px); }
 .how-hero .section-head { display: block; }
 .how-hero .pricing-lead { margin-left: 0; }
+
+/* ---------- Phones: scan screen puts the main action first ---------- */
+@media (max-width: 760px) {
+  #studio { padding-top: 12px; }
+  #studio .studio { display: flex; flex-direction: column; gap: 18px; }
+  /* Until the camera is on or a photo is in, the empty frame doesn't need to fill the screen */
+  #studio .stage:not(.live):not(.scanning):has(#stageEmpty:not([style*="none"])) { aspect-ratio: auto; height: 24vh; min-height: 150px; border-radius: 24px; }
+  #studio .stage.live { aspect-ratio: 3 / 4; }
+  #studio .se-oval2 { width: 70px !important; height: 90px !important; }
+  #studio .studio-copy { display: flex; flex-direction: column; }
+  #studio .studio-copy .label { order: 0; margin-bottom: 4px; }
+  #studio .studio-title { order: 1; font-size: 1.9rem; margin: 0 0 10px; }
+  #studio .studio-steps { order: 2; display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+  #studio .studio-steps li { padding: 6px 10px 6px 6px; border-radius: 999px; background: rgba(255,255,255,.7); font-size: .82rem; gap: 6px; }
+  #studio .studio-steps li span { width: 20px; height: 20px; font-size: .7rem; }
+  #studio .actions { order: 3; display: grid; grid-template-columns: 1fr; gap: 10px; margin: 0 0 8px; }
+  #studio .actions .btn { width: 100%; justify-content: center; padding: 16px 20px; font-size: 1.02rem; }
+  #studio .progress { order: 4; }
+  #studio .status { order: 5; margin-top: 6px; }
+  #studio .scanmode { order: 6; margin-top: 14px; }
+  #studio .segmented { order: 7; }
+  #studio .privacy { order: 8; }
+}
