@@ -2543,3 +2543,17 @@ body:not(:has(#report:not([hidden]))) #principles { display: none; }
   #studio .segmented { order: 7; }
   #studio .privacy { order: 8; }
 }
+
+/* ---------- Performance on phones: no sliding or fading on the bars, no blur behind fixed bars ---------- */
+html { scroll-behavior: auto; }
+.tab-blob { transition: none !important; }
+.tabbar a, .tabbar a * { transition: none !important; }
+.td-panel, .td-panel.is-in { animation: none !important; }
+.td-tabs button { transition: none !important; }
+@media (max-width: 760px) {
+  /* A blur behind a fixed bar is redrawn on every scroll frame, which is what stutters on phones */
+  .tabbar, .td-tabs, .nav, .rs-sticky, .tour-card { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .tabbar { background: rgba(255,255,255,.97) !important; }
+  .td-tabs { background: rgba(255,255,255,.97) !important; }
+  .nav { background: rgba(244,248,253,.97) !important; }
+}

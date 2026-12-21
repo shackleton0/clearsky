@@ -185,7 +185,7 @@ export function showTab(id, scroll = true) {
   try { localStorage.setItem(TAB_KEY, id); } catch { /* private mode */ }
   window.history.replaceState(null, "", `#${id}`);
   window.dispatchEvent(new Event("clearsky:tab")); // keeps the bottom bar's Today / Goals highlight in step
-  if (scroll) root.querySelector(".td-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (scroll) { const tb = root.querySelector(".td-tabs"); if (tb && tb.getBoundingClientRect().top < 0) tb.scrollIntoView({ block: "start" }); }
 }
 
 // Your look: the scan, front and centre. Face shape, skin score with sub-scores, what suits you, and
