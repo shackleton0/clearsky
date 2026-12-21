@@ -9,7 +9,7 @@ import { premium } from "./lock.js";
 import { showFull } from "./barber.js";
 import { shopSummary } from "./plan.js";
 import { briefingHTML, wireBriefing, checkinHTML, wireCheckin, loadLog } from "./daily.js";
-import { accountsOn, initAuth, mountNavAccount, onAuth, currentUser, displayName } from "./auth.js";
+import { accountsOn, initAuth, mountNavAccount, onAuth, currentUser, displayName, startTrial } from "./auth.js";
 import { analyse, factOfDay, greeting } from "./insights.js";
 import { shareInvite } from "./share.js";
 import { onInstallable, isStandalone, isIOS } from "./pwa.js";
@@ -35,12 +35,21 @@ const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" w
 let me = loadMe();
 
 // ---------- Access ----------
+// The 7-day free trial needs an account with an email. It starts on the server the first time a
+// signed-in person opens Today, so clearing the browser or switching phones doesn't restart it.
+// (If accounts are switched off in config.js, the trial falls back to this browser only.)
+let authDone = !accountsOn(), serverStart = null;
+const needsAccount = () => accountsOn() && authDone && !currentUser();
 function trial() {
   let t = get(K.trial, null);
   const invited = (() => { try { return localStorage.getItem("clearsky.invited.v1") === "1"; } catch { return false; } })();
-  if (!t && me) { t = { start: Date.now(), invited }; put(K.trial, t); }
+  if (accountsOn()) {
+    if (!authDone) { /* still checking the account: keep whatever this device knew */ }
+    else if (!currentUser()) return { left: 0, total: TRIAL_DAYS, needsAccount: true };
+    else if (serverStart && (!t || t.start !== serverStart)) { t = { ...(t || {}), start: serverStart, invited: t?.invited ?? invited }; put(K.trial, t); }
+  } else if (!t && me) { t = { start: Date.now(), invited }; put(K.trial, t); }
   const total = TRIAL_DAYS + (t?.invited ? 7 : 0) + (t?.bonus || 0);
-  const left = t ? Math.max(0, total - between(t.start, Date.now())) : total;
+  const left = t ? Math.max(0, total - between(t.start, Date.now())) : 0;
   return { left, total, shared: !!t?.shared, invited: !!t?.invited };
 }
 const access = () => premium() || trial().left > 0;
@@ -95,7 +104,8 @@ function render() {
     <nav class="td-tabs" role="tablist" aria-label="Today">
       ${TABS.map(([id, label]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${id === tab}">${label}${badge(id, open)}</button>`).join("")}
     </nav>
-    ${plus ? "" : open ? `<p class="td-trial"><span>Free preview</span>${t.left} day${t.left === 1 ? "" : "s"} left to try everything on this page.${t.invited ? " (2 weeks, thanks to your invite)" : ""}</p>` : ""}
+    ${plus ? "" : t.needsAccount ? `<section class="td-start glass"><div><b>Start your free 7-day trial</b><span>Add your email to unlock your routine, goals, workouts and progress photos. No card needed.</span></div><a class="btn btn-ink btn-sm" href="${TRIAL_URL}">Start free trial</a></section>`
+      : open ? `<p class="td-trial"><span>Free trial</span>${t.left} day${t.left === 1 ? "" : "s"} left to try everything on this page.${t.invited ? " (2 weeks, thanks to your invite)" : ""}</p>` : ""}
     <div class="td-install glass" id="tdInstall" hidden></div>
 
     <div class="td-panel" data-panel="look" ${tab === "look" ? "" : "hidden"}>
@@ -356,7 +366,10 @@ function score() {
     <a class="btn ${due ? "btn-ink" : "btn-glass"} btn-sm" href="start.html#scan">${due ? "Do this week's check-in" : `Next check-in ${new Date(next).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`}</a>`;
 }
 
-const lockCard = (h, p) => `<div class="td-lock"><span class="td-lock-ic">${LOCK}</span><b>${esc(h)}</b><p>${esc(p)}</p><a class="btn btn-ink btn-sm" href="pricing.html">See Plus</a></div>`;
+const TRIAL_URL = "account.html?mode=signup&next=" + encodeURIComponent("today.html");
+const lockCard = (h, p) => needsAccount()
+  ? `<div class="td-lock"><span class="td-lock-ic">${LOCK}</span><b>${esc(h)}</b><p>Free for 7 days. Just add your email.</p><a class="btn btn-ink btn-sm" href="${TRIAL_URL}">Start free trial</a></div>`
+  : `<div class="td-lock"><span class="td-lock-ic">${LOCK}</span><b>${esc(h)}</b><p>${esc(p)}</p><a class="btn btn-ink btn-sm" href="pricing.html">See Plus</a></div>`;
 
 function empty() {
   root.innerHTML = `<div class="td-empty glass">
@@ -486,4 +499,14 @@ window.addEventListener("hashchange", () => showTab(currentTab()));
 window.addEventListener("clearsky:synced", () => { me = loadMe(); render(); });
 render();
 if (me) import("./tour.js").then((m) => m.maybeTour(showTab)).catch((e) => console.warn("tour", e));
-if (accountsOn()) { mountNavAccount(); onAuth(render); initAuth().then(render); }
+if (accountsOn()) {
+  mountNavAccount();
+  let asked = false;
+  const sync = async () => {
+    if (currentUser() && me && !asked) { asked = true; serverStart = await startTrial(); }
+    if (!currentUser()) { asked = false; serverStart = null; }
+    render();
+  };
+  onAuth(() => { authDone = true; sync(); });
+  initAuth().then(() => { authDone = true; sync(); });
+}

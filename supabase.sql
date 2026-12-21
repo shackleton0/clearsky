@@ -98,3 +98,63 @@ grant execute on function public.delete_my_account() to authenticated;
 --   Turn the trial off for everyone:  update public.coupons set active = false where code = 'TRIAL2027';
 --   Turn it back on:                  update public.coupons set active = true  where code = 'TRIAL2027';
 --   See who signed up / redeemed:     select email, plan, coupon, plan_since, created_at from public.profiles order by created_at desc;
+
+-- 6. Free trial tied to an account (email required), plus when someone was last active.
+alter table public.profiles add column if not exists trial_started_at timestamptz;
+alter table public.profiles add column if not exists last_seen_at timestamptz;
+
+-- Starts the 7-day trial the first time a signed-in person opens Today (never restarts it),
+-- records that they were active, and returns when their trial began.
+create or replace function public.start_trial() returns json
+language plpgsql security definer set search_path = public as $$
+declare t timestamptz;
+begin
+  if auth.uid() is null then return json_build_object('ok', false); end if;
+  insert into public.profiles (id, email) select id, email from auth.users where id = auth.uid() on conflict (id) do nothing;
+  update public.profiles set trial_started_at = coalesce(trial_started_at, now()), last_seen_at = now()
+    where id = auth.uid() returning trial_started_at into t;
+  return json_build_object('ok', true, 'trial_started_at', t);
+end $$;
+revoke all on function public.start_trial() from anon, public;
+grant execute on function public.start_trial() to authenticated;
+
+-- 7. Owner dashboard (admin.html). Only emails in this table can read it. Nobody can read or
+--    change this table from the website; add yourself in the SQL Editor:
+--      insert into public.admins (email) values ('you@example.com');
+create table if not exists public.admins (email text primary key);
+alter table public.admins enable row level security;
+
+create or replace function public.is_admin() returns boolean
+language sql security definer stable set search_path = public as $$
+  select exists (select 1 from public.admins a join auth.users u on lower(u.email) = lower(a.email) where u.id = auth.uid());
+$$;
+
+-- One row per account, with only what's needed to run the business: email, plan, trial and dates.
+-- No names, photos, scan results or progress.
+create or replace function public.admin_users() returns table (
+  email text, status text, plan text, code text, trial_days_left int,
+  signed_up timestamptz, trial_started timestamptz, last_seen timestamptz, confirmed boolean)
+language plpgsql security definer stable set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Not allowed'; end if;
+  return query
+  select u.email::text,
+    case
+      when p.plan is not null and p.plan <> 'free' and p.coupon is null then 'paying'
+      when p.coupon is not null and coalesce(c.active, false) then 'code'
+      when p.trial_started_at is not null and p.trial_started_at > now() - interval '7 days' then 'trial'
+      when p.trial_started_at is not null then 'trial ended'
+      else 'free' end,
+    coalesce(p.plan, 'free'), p.coupon,
+    case when p.trial_started_at is null then null
+      else greatest(0, 7 - floor(extract(epoch from (now() - p.trial_started_at)) / 86400)::int) end,
+    u.created_at, p.trial_started_at, coalesce(p.last_seen_at, u.last_sign_in_at), u.email_confirmed_at is not null
+  from auth.users u
+  left join public.profiles p on p.id = u.id
+  left join public.coupons c on c.code = p.coupon
+  order by u.created_at desc;
+end $$;
+revoke all on function public.is_admin() from anon, public;
+revoke all on function public.admin_users() from anon, public;
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.admin_users() to authenticated;

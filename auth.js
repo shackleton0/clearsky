@@ -186,3 +186,25 @@ export function mountNavAccount() {
   };
   onAuth(draw); draw();
 }
+
+// ---------- Trial (needs an account) and owner dashboard ----------
+// Starts the 7-day trial on first use and returns when it began. Null if not signed in.
+export async function startTrial() {
+  const s = await client();
+  if (!user) return null;
+  const { data, error } = await s.rpc("start_trial");
+  if (error) { console.error(error); return null; }
+  return data?.trial_started_at ? new Date(data.trial_started_at).getTime() : null;
+}
+export async function isAdmin() {
+  const s = await client();
+  if (!user) return false;
+  const { data, error } = await s.rpc("is_admin");
+  return !error && data === true;
+}
+export async function adminUsers() {
+  const s = await client();
+  const { data, error } = await s.rpc("admin_users");
+  if (error) fail(error);
+  return data || [];
+}

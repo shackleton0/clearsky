@@ -81,3 +81,9 @@ Today opens on **Your look**: face shape, the skin score gauge with its four sub
 **Forecast**: until someone sets their location, the card shows a real forecast for Newport Beach, CA, marked "Sample", with a "Set my location" button (`SAMPLE_LOC` in `daily.js`).
 
 **Tabs and tour**: Today is four tabs (Your look, Goals, Daily, Progress) kept in the URL hash, so `today.html#goals` opens Goals. The phone bottom bar is Today, Scan, Goals, Plus, Account (Products is still in the top menu and on the Daily tab). First visit after a scan shows a 3-step tour (`tour.js`) with Skip on every step; it never shows again after it's finished or skipped.
+
+## Trial and owner dashboard
+
+The 7-day free trial now needs an account: signed-out visitors see "Start your free 7-day trial" (email sign-up, no card). The trial start is stored on the server (`profiles.trial_started_at`, set once by `start_trial()`), so it can't be restarted by clearing the browser.
+
+`admin.html` lists every account with status (on trial with days left, paying, access code, trial ended, no trial yet), sign-up date and last active, plus a CSV download. It shows no names, photos or scan data. Only emails in `public.admins` can load it: run the new parts of `supabase.sql`, then `insert into public.admins (email) values ('you@example.com');`.
