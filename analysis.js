@@ -249,6 +249,40 @@ function geometry(A) {
   return { shape, ratio, jawToCheek, foreToCheek, thirds, symmetry, canthal, eyeSpacing, openness, browHeight, fwhr, noseRatio, mouthRatio, lipRatio, chinPhiltrum, jawAngle };
 }
 
+// Spots and breakouts (an estimate): small clusters of pixels clearly redder than the rest of the
+// patch and not brighter than it (so shine and highlights don't count). Only trusted on a close,
+// sharp photo; the caller gates it the same way as texture.
+function spots(img, c, r) {
+  const { data, width } = img;
+  const x0 = Math.round(c.x - r), y0 = Math.round(c.y - r), n = Math.round(r * 2);
+  const A = new Float32Array(n * n), L = new Float32Array(n * n);
+  let sa = 0, sl = 0;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = ((y0 + y) * width + (x0 + x)) * 4;
+    const [l, a] = toLab(data[i], data[i + 1], data[i + 2]);
+    A[y * n + x] = a; L[y * n + x] = l; sa += a; sl += l;
+  }
+  const ma = sa / (n * n), ml = sl / (n * n);
+  let va = 0; for (let i = 0; i < n * n; i++) va += (A[i] - ma) ** 2;
+  const sd = Math.sqrt(va / (n * n));
+  const thr = ma + Math.max(6, sd * 2.2);
+  const mask = new Uint8Array(n * n);
+  for (let i = 0; i < n * n; i++) mask[i] = A[i] > thr && L[i] < ml + 4 ? 1 : 0;
+  const minA = 4, maxA = Math.max(30, (r * 0.4) ** 2 * Math.PI);
+  let count = 0; const st = [];
+  for (let i = 0; i < n * n; i++) {
+    if (mask[i] !== 1) continue;
+    let area = 0; st.push(i); mask[i] = 2;
+    while (st.length) {
+      const j = st.pop(); area++;
+      const x = j % n, y = (j / n) | 0;
+      for (const k of [x > 0 ? j - 1 : -1, x < n - 1 ? j + 1 : -1, y > 0 ? j - n : -1, y < n - 1 ? j + n : -1]) if (k >= 0 && mask[k] === 1) { mask[k] = 2; st.push(k); }
+    }
+    if (area >= minA && area <= maxA) count++;
+  }
+  return count;
+}
+
 function skinReading(A, pix) {
   const eyeW = (dist(A[33], A[133]) + dist(A[263], A[362])) / 2;
   const cheekL = patch(pix, lerp(A[50], A[234], 0.35), 24);
@@ -267,11 +301,15 @@ function skinReading(A, pix) {
   const rednessRel = cheekA - forehead.a;
   const texture = mean([cheekL.texture, cheekR.texture, forehead.texture]);
   const shine = ((forehead.highlight * 4 + noseTip.highlight + noseBridge.highlight) / 6) * 100;
+  // Breakouts: spots counted on both cheeks, the forehead and the chin.
+  const chin = lerp(A[17], A[152], 0.5);
+  const breakouts = spots(pix, lerp(A[50], A[234], 0.35), 30) + spots(pix, lerp(A[280], A[454], 0.35), 30)
+    + spots(pix, lerp(A[151], A[9], 0.35), 30) + spots(pix, chin, Math.max(14, dist(A[17], A[152]) * 0.35));
 
   return {
     skinRgb: cheekL.rgb.map((v, i) => Math.round((v + cheekR.rgb[i]) / 2)),
     skinLab: [cheekLum, cheekA, (cheekL.b + cheekR.b) / 2],
-    underEye, redness, rednessRel, texture, shine,
+    underEye, redness, rednessRel, texture, shine, breakouts,
     brightness: cheekLum,
     lightBalance: Math.abs(cheekL.L - cheekR.L),
     undertone: (cheekL.b + cheekR.b) / 2 - cheekA * 0.6, // >~6 warm-leaning, <~2 cool-leaning

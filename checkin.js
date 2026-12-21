@@ -18,6 +18,7 @@ const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); retur
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 
 export const SUBS = {
+  breakouts: { label: "Breakouts", good: "Clear" },
   redness: { label: "Redness", good: "Calm" },
   texture: { label: "Texture", good: "Smooth" },
   oil: { label: "Oil balance", good: "Balanced" },
@@ -50,6 +51,8 @@ export function skinQuality(r) {
 // ---------- Score ----------
 export function skinScore(skin) {
   const subs = {
+    // Spots are only counted on a close, sharp photo, same as texture. Older readings have none.
+    breakouts: skin.reliableTexture && skin.breakouts != null ? lin(skin.breakouts, 1, 12) : null,
     redness: Math.min(lin(skin.redness, 13, 22), lin(skin.rednessRel, 1.5, 6)),
     texture: skin.reliableTexture ? lin(skin.texture, 1.6, 3.4) : null,
     oil: lin(skin.shine, 2.5, 12),
@@ -76,12 +79,14 @@ function save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); pushSoon(
 // Free: one steady step for the focus. Plus: the step changes with the program week and with
 // whether the focus score went up, held or dropped since the last check-in.
 const BASIC = {
+  breakouts: "Wash morning and night with a gentle cleanser, put benzoyl peroxide 2.5% on active spots at night, moisturise, and wear SPF. Don't pick, and change your pillowcase twice a week.",
   redness: "Keep it gentle: a mild cleanser, a fragrance-free moisturiser and mineral SPF 50 every morning. Skip scrubs and hot water.",
   texture: "SPF 50 every morning, and a retinoid (adapalene 0.1%) three nights a week on dry skin.",
   oil: "Salicylic acid cleanser at night, a light gel moisturiser, and blot during the day instead of washing again.",
   undereye: "Aim for 7 to 9 hours of sleep, take SPF right up to the under-eye, and use a caffeine eye serum in the morning.",
 };
 const ACTIVE = {
+  breakouts: { start: "Add adapalene 0.1% three nights a week, a pea-sized amount over the whole area, not just the spots.", next: "Move adapalene up to every night if you're not peeling. Keep benzoyl peroxide for new spots.", name: "adapalene" },
   redness: { start: "Add niacinamide (4 to 5%) every morning, before moisturiser.", next: "Add azelaic acid 10% at night, three nights a week.", name: "niacinamide" },
   texture: { start: "Start adapalene 0.1% two nights a week, pea-sized, on dry skin.", next: "Move adapalene up to every other night if your skin isn't peeling.", name: "adapalene" },
   oil: { start: "Add a 2% BHA (salicylic acid) leave-on two nights a week.", next: "Take the BHA up to three or four nights a week.", name: "BHA" },
@@ -278,4 +283,14 @@ function downloadIcs(at) {
   a.download = "clearsky-check-in.ics";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// For the results summary: today's score, its tier, the one thing holding it back and this week's step.
+export function checkinSummary(r) {
+  const q = skinQuality(r);
+  if (!q.ok) return { ok: false, why: q.why };
+  const { score, subs } = skinScore(r.skin);
+  const d = load();
+  const focus = d.focus && subs[d.focus] != null ? d.focus : weakest(subs);
+  return { ok: true, score, tier: tierOf(score).name, target: targetFor(score), focus, focusLabel: SUBS[focus].label, focusScore: subs[focus], step: BASIC[focus], subs };
 }

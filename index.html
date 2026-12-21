@@ -264,14 +264,17 @@
           <p class="label" id="reportMeta">Report</p>
           <h2>Your results.</h2>
         </div>
-        <div class="report-tools">
-          <span class="confidence glass" id="confidence"></span>
-          <button class="btn btn-ink btn-sm" id="shareBtn">Share my results</button>
-          <button class="btn btn-glass btn-sm" id="printBtn">Save as PDF</button>
-        </div>
       </header>
 
-      <div class="overview glass">
+      <!-- Summary and the one next step. Everything else is folded into "Your full report" below. -->
+      <div id="rsum"></div>
+
+      <div class="rp-full" id="rpFull">
+      <header class="rp-full-head"><p class="label">Your full report</p><h3>Everything from your scan</h3><p class="muted">Tap any section to open it.</p></header>
+
+      <div class="block glass rp-face">
+        <header class="block-head"><p class="numeral-sm"></p><h3>Your face</h3><p class="muted">Face shape and key measurements from your scan.</p></header>
+        <div class="overview">
         <figure class="portrait">
           <div class="portrait-frame"><canvas id="portrait"></canvas></div>
           <figcaption class="label">Levelled &amp; normalised</figcaption>
@@ -285,12 +288,13 @@
           <p class="summary" id="summary"></p>
           <dl class="keyfigs" id="keyfigs"></dl>
           <p class="issues" id="issues" hidden></p>
+          <p class="confidence-line"><span class="confidence" id="confidence"></span></p>
+        </div>
         </div>
       </div>
 
-      <a class="to-today glass" href="today.html"><span class="label">Next step</span><span><b>Start your plan in Today</b><small>Your routine, your shopping list and a 30-day program, all in one place. Free for 7 days.</small></span><em>Open Today</em></a>
       <div class="block glass checkin-block">
-        <header class="block-head"><p class="numeral-sm">I</p><h3>Your skin score</h3><p class="muted">Where your skin is now, what's holding it back, and one thing to do this week. Scan again in 7 days to see it move.</p></header>
+        <header class="block-head"><p class="numeral-sm">I</p><h3>Your skin score</h3><p class="muted">Breakouts, redness, texture, oil and under-eye, with this week's step and your next check-in.</p></header>
         <div class="checkin" id="checkin"></div>
       </div>
 
@@ -353,6 +357,11 @@
       <div class="block glass">
         <header class="block-head"><p class="numeral-sm">VIII</p><h3>More tips</h3><p class="muted">Haircuts, glasses and habits, ranked for your face, with the reason for each.</p></header>
         <div class="recs" id="recs"></div>
+      </div>
+      </div>
+      <div class="report-foot">
+        <button class="btn btn-glass btn-sm" id="shareBtn">Share my results</button>
+        <button class="btn btn-glass btn-sm" id="printBtn">Save as PDF</button>
       </div>
     </section>
 

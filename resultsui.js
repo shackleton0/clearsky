@@ -1,0 +1,113 @@
+// Results summary: what a first-time user sees right after a scan. Three answers (skin score,
+// face shape, best cut), the one thing to do first, and one big "next step" into the app.
+// Everything else stays in "Your full report", folded so the page doesn't feel like homework.
+import { checkinSummary } from "./checkin.js";
+import { accountsOn, currentUser } from "./auth.js";
+
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const ARROW = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg>';
+const CHECK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+
+function nextHref() {
+  if (accountsOn() && !currentUser()) return "account.html?mode=signup&next=" + encodeURIComponent("today.html#look");
+  return "today.html#look";
+}
+
+export function renderSummary(r, rep) {
+  const box = document.getElementById("rsum");
+  if (!box) return;
+  const s = checkinSummary(r);
+  const cut = rep.hairTop?.name || rep.hairOrder?.[0] || null;
+  const R = 46, C = 2 * Math.PI * R;
+  const signedOut = accountsOn() && !currentUser();
+
+  const skin = s.ok
+    ? `<div class="rs-ring"><svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="${R}" class="bg"/><circle cx="55" cy="55" r="${R}" class="fg" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C * (1 - s.score / 100)}"/></svg><div><b>${s.score}</b><small>${esc(s.tier)}</small></div></div>
+       <div class="rs-skin-copy"><p class="label">Skin score</p><p class="rs-big">${s.score}<span>/100</span></p>
+       <p class="rs-hold">Holding you back: <b>${esc(s.focusLabel)}</b></p>${s.target ? `<p class="rs-target">Your target: ${s.target}</p>` : ""}</div>`
+    : `<div class="rs-ring is-empty"><div><b>—</b><small>No score</small></div></div>
+       <div class="rs-skin-copy"><p class="label">Skin score</p><p class="rs-hold">This photo wasn't clear enough to score your skin fairly.</p>
+       <a class="btn btn-glass btn-sm" href="#studio">Retake close up, facing a window</a></div>`;
+
+  const first = s.ok
+    ? `<div class="rs-first"><span class="rs-first-n">1</span><div><p class="label">Do this first</p><h3>${s.focusLabel === "Breakouts" ? "Calm your breakouts" : `Work on ${esc(s.focusLabel.toLowerCase())}`}</h3><p>${esc(s.step)}</p>
+        ${s.focus === "breakouts" ? `<p class="rs-note">Painful, deep or scarring spots are worth showing a doctor or pharmacist.</p>` : ""}</div></div>`
+    : rep.priorities?.[0] ? `<div class="rs-first"><span class="rs-first-n">1</span><div><p class="label">Do this first</p><h3>${esc(rep.priorities[0].title)}</h3><p>${esc(rep.priorities[0].text)}</p></div></div>` : "";
+
+  box.innerHTML = `
+    <section class="rs glass">
+      <div class="rs-top">
+        <div class="rs-skin">${skin}</div>
+        <div class="rs-facts">
+          <div class="rs-fact"><svg viewBox="0 0 72 88" class="rs-shape" aria-hidden="true"><path d="${esc(rep.shape.path)}"/></svg><div><small>Face shape</small><b>${esc(rep.shape.name)}</b></div></div>
+          ${cut ? `<div class="rs-fact"><span class="rs-ic" aria-hidden="true">✂</span><div><small>Best haircut</small><b>${esc(cut)}</b></div></div>` : ""}
+          ${rep.colour?.palette?.length ? `<div class="rs-fact"><span class="rs-pal">${rep.colour.palette.slice(0, 4).map((c) => `<i style="--c:${esc(c.hex)}"></i>`).join("")}</span><div><small>Your colours</small><b>${esc(rep.colour.palette.slice(0, 2).map((c) => c.name).join(", "))}</b></div></div>` : ""}
+        </div>
+      </div>
+      ${first}
+    </section>
+
+    <section class="rs-next glass" id="rsNext">
+      <ol class="rs-steps" aria-label="Your steps">
+        <li class="done"><i>${CHECK}</i><span>Scan</span></li>
+        <li class="now"><i>2</i><span>Open your plan</span></li>
+        <li><i>3</i><span>Rescan in 7 days</span></li>
+      </ol>
+      <div class="rs-next-row">
+        <div><h3>Next: open your plan</h3><p>Your routine, goals and progress, all set up from this scan.${signedOut ? " Free for 7 days with your email, no card." : ""}</p></div>
+        <a class="btn btn-ink rs-go" href="${nextHref()}">${signedOut ? "Start my free plan" : "Open my plan"} ${ARROW}</a>
+      </div>
+      <button type="button" class="rs-more" data-rs-full>Or see your full report <span aria-hidden="true">↓</span></button>
+    </section>`;
+
+  // The same next step sits beside the "Your results." title, so it's visible without scrolling.
+  const head = document.querySelector("#report .report-head");
+  let hb = head?.querySelector(".rs-head-go");
+  if (head && !hb) { hb = document.createElement("a"); hb.className = "btn btn-ink rs-head-go"; head.append(hb); }
+  if (hb) { hb.href = nextHref(); hb.innerHTML = `${signedOut ? "Start my free plan" : "Open my plan"} ${ARROW}`; }
+
+  requestAnimationFrame(() => setTimeout(() => box.querySelectorAll(".rs-ring .fg").forEach((c) => (c.style.strokeDashoffset = c.dataset.off)), 250));
+  box.querySelector("[data-rs-full]").onclick = () => document.getElementById("rpFull")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  foldReport();
+  stickyNext();
+}
+
+// Each section of the full report opens on tap. Only the header shows until then.
+function foldReport() {
+  document.querySelectorAll("#rpFull > .block").forEach((b) => {
+    if (b.dataset.fold) return;
+    b.dataset.fold = "1";
+    const head = b.querySelector(".block-head");
+    if (!head) return;
+    head.setAttribute("role", "button");
+    head.setAttribute("tabindex", "0");
+    head.setAttribute("aria-expanded", "false");
+    const toggle = () => { const o = b.classList.toggle("is-open"); head.setAttribute("aria-expanded", o); };
+    head.addEventListener("click", (e) => { if (!e.target.closest("a, button")) toggle(); });
+    head.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+  });
+}
+
+// A slim "Open my plan" bar stays on screen once the big button scrolls away.
+let bar = null, io = null;
+function stickyNext() {
+  if (!bar) {
+    bar = document.createElement("a");
+    bar.className = "rs-sticky";
+    document.body.append(bar);
+  }
+  const signedOut = accountsOn() && !currentUser();
+  bar.href = nextHref();
+  bar.innerHTML = `<span><b>${signedOut ? "Start your free plan" : "Open your plan"}</b><small>Your routine and goals, set up from this scan</small></span>${ARROW}`;
+  io?.disconnect();
+  const next = document.getElementById("rsNext"), report = document.getElementById("report");
+  // Only once the big button has scrolled up out of view, never before people have seen it.
+  let passed = false, reportVisible = false;
+  const set = () => bar.classList.toggle("on", reportVisible && passed);
+  io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.target === next) passed = !e.isIntersecting && e.boundingClientRect.top < 0;
+    else reportVisible = e.isIntersecting;
+    set();
+  }));
+  io.observe(next); io.observe(report);
+}
