@@ -78,4 +78,4 @@ Today opens on **Your look**: face shape, the skin score gauge with its four sub
 
 **Your goals** (`goals.js`, free): people set their own goals: daily habits with streaks, number targets with a progress bar (skin-score goals update from each scan) and one-off goals. Suggestions come from the scan. Synced with the account like the rest of Today.
 
-**Forecast**: until someone sets their location, the card shows a real forecast for Montecito, CA, marked "Sample", with a "Set my location" button (`SAMPLE_LOC` in `daily.js`).
+**Forecast**: until someone sets their location, the card shows a real forecast for Newport Beach, CA, marked "Sample", with a "Set my location" button (`SAMPLE_LOC` in `daily.js`).

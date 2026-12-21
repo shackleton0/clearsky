@@ -2302,3 +2302,4 @@ input, textarea, select { scroll-margin-block: 96px 40vh; }
 .db-set { display: none; }
 .db-set.is-open { display: block; margin-top: 4px; }
 .db-mine { flex: none; }
+.footer-home { display: block; margin-top: 6px; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }

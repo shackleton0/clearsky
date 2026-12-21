@@ -32,7 +32,7 @@ export function briefingTips(w) {
 
 // Until someone sets their own spot, Today shows a real forecast for a sample location so the card
 // is never empty. They can switch to theirs in one tap.
-export const SAMPLE_LOC = { lat: 34.44, lon: -119.63, name: "Montecito, CA", sample: true };
+export const SAMPLE_LOC = { lat: 33.62, lon: -117.93, name: "Newport Beach, CA", sample: true };
 const activeLoc = () => get(LOC, null) || SAMPLE_LOC;
 
 const locForm = (open) => `<div class="db-set ${open ? "is-open" : ""}">
