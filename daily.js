@@ -30,33 +30,37 @@ export function briefingTips(w) {
   return tips.slice(0, 3);
 }
 
+// Until someone sets their own spot, Today shows a real forecast for a sample location so the card
+// is never empty. They can switch to theirs in one tap.
+export const SAMPLE_LOC = { lat: 34.44, lon: -119.63, name: "Montecito, CA", sample: true };
+const activeLoc = () => get(LOC, null) || SAMPLE_LOC;
+
+const locForm = (open) => `<div class="db-set ${open ? "is-open" : ""}">
+    <div class="db-loc"><button type="button" class="btn btn-ink btn-sm" data-db-geo>Use my location</button>
+      <form class="db-city" data-db-city><input name="q" placeholder="or type your city" autocomplete="address-level2" aria-label="Your city"><button class="btn btn-glass btn-sm">Go</button></form></div>
+    <p class="db-err" hidden></p></div>`;
+
 export function briefingHTML(oneThing) {
-  const loc = get(LOC, null), wx = get(WX, null), fresh = wx && wx.day === dk() && loc && wx.key === `${loc.lat},${loc.lon}`;
+  const loc = activeLoc(), sample = !!loc.sample, wx = get(WX, null), fresh = wx && wx.day === dk() && wx.key === `${loc.lat},${loc.lon}`;
   const h = new Date().getHours(), hi = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
   const thing = oneThing ? `<div class="db-one"><span>Your one thing today</span><b>${esc(oneThing[0])}</b><small>${esc(oneThing[1])}</small></div>` : "";
-  if (!loc) return `<section class="td-card glass db" id="db">
-      <div class="db-top"><div><p class="label">${hi}</p><h2>Today's forecast</h2></div></div>
-      <p class="muted db-ask">See today's UV, humidity and temperature where you are, and what it means for your skin and your workout. Your location stays on this device.</p>
-      <div class="db-loc"><button type="button" class="btn btn-ink btn-sm" data-db-geo>Use my location</button>
-        <form class="db-city" data-db-city><input name="q" placeholder="or type your city" autocomplete="address-level2" aria-label="Your city"><button class="btn btn-glass btn-sm">Go</button></form></div>
-      <p class="db-err" hidden></p>
-      ${thing}</section>`;
-  if (!fresh) return `<section class="td-card glass db is-loading" id="db">
-      <div class="db-top"><div><p class="label">${hi} · ${esc(loc.name || "")}</p><h2>Today's forecast</h2></div></div>
+  const where = `<span class="db-where ${sample ? "is-sample" : ""}">${esc(loc.name || "Your area")}${sample ? "<em>Sample</em>" : ""}</span>`;
+  const top = `<div class="db-top"><div><p class="label">${hi} · ${where}</p><h2>Today's forecast</h2></div>
+      ${sample ? `<button type="button" class="btn btn-glass btn-sm db-mine" data-db-mine>Set my location</button>` : `<button type="button" class="link db-change" data-db-change>Change</button>`}</div>`;
+  const note = sample ? `<p class="db-sample-note">Showing a sample forecast. Set your location for your own UV and humidity. It stays on this device.</p>${locForm(false)}` : "";
+  if (!fresh) return `<section class="td-card glass db is-loading ${sample ? "is-sample" : ""}" id="db">${top}
       <div class="db-stats"><span class="sk" style="height:62px"></span><span class="sk" style="height:62px"></span><span class="sk" style="height:62px"></span></div>
-      <span class="sk sk-line" style="width:80%"></span><span class="sk sk-line" style="width:60%"></span>${thing}</section>`;
+      <span class="sk sk-line" style="width:80%"></span><span class="sk sk-line" style="width:60%"></span>${note}${thing}</section>`;
   const tips = briefingTips(wx);
   const uvp = Math.min(100, (wx.uv / 11) * 100);
-  return `<section class="td-card glass db" id="db">
-    <div class="db-top"><div><p class="label">${hi} · ${esc(loc.name || "Your area")}</p><h2>Today's forecast</h2></div>
-      <button type="button" class="link db-change" data-db-change>Change</button></div>
+  return `<section class="td-card glass db ${sample ? "is-sample" : ""}" id="db">${top}
     <div class="db-stats">
       <div class="db-stat"><small>UV max</small><b>${Math.round(wx.uv)}</b><span>${UV_WORD(wx.uv)}</span><i class="db-uv" style="--p:${uvp}%"></i></div>
       <div class="db-stat"><small>Humidity</small><b>${Math.round(wx.hum)}<em>%</em></b><span>${wx.hum < 35 ? "Dry" : wx.hum > 70 ? "Humid" : "Comfortable"}</span></div>
       <div class="db-stat"><small>Now</small><b>${Math.round(wx.temp)}<em>°C</em></b><span>High ${Math.round(wx.max)}°</span></div>
     </div>
     <ul class="db-tips">${tips.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}</ul>
-    ${thing}</section>`;
+    ${note}${thing}</section>`;
 }
 
 async function fetchWeather(loc) {
@@ -95,11 +99,12 @@ export function wireBriefing(root, rerender) {
       setLoc({ lat: +g.latitude.toFixed(2), lon: +g.longitude.toFixed(2), name: g.name });
     } catch { err("Couldn't look that up. Check your connection."); }
   });
-  box.querySelector("[data-db-change]")?.addEventListener("click", () => { localStorage.removeItem(LOC); localStorage.removeItem(WX); rerender(); });
+  box.querySelector("[data-db-change]")?.addEventListener("click", () => { localStorage.removeItem(LOC); localStorage.removeItem(WX); rerender(); setTimeout(() => document.querySelector("#db .db-set")?.classList.add("is-open"), 0); });
+  box.querySelector("[data-db-mine]")?.addEventListener("click", () => { const f = box.querySelector(".db-set"); f?.classList.toggle("is-open"); f?.querySelector("input")?.focus(); });
   if (box.classList.contains("is-loading")) {
-    fetchWeather(get(LOC)).then(rerender).catch(() => {
+    fetchWeather(activeLoc()).then(rerender).catch(() => {
       box.classList.remove("is-loading");
-      box.querySelector(".db-stats").outerHTML = `<p class="muted">Couldn't load today's forecast. It'll try again next time you open Today.</p>`;
+      const st = box.querySelector(".db-stats"); if (st) st.outerHTML = `<p class="muted">Couldn't load today's forecast. It'll try again next time you open Today.</p>`;
     });
   }
 }

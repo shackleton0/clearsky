@@ -5,7 +5,7 @@ import { accountsOn, initAuth, onAuth, currentUser, userData, saveUserData } fro
 
 export const KEYS = {
   days: "clearsky.days.v1", prog: "clearsky.program.v1", trial: "clearsky.trial.v1",
-  checkins: "clearsky.checkins.v1", me: "clearsky.me.v1", intake: "clearsky.intake.v1", owned: "clearsky.owned.v1", log: "clearsky.log.v1", body: "clearsky.body.v1",
+  checkins: "clearsky.checkins.v1", me: "clearsky.me.v1", intake: "clearsky.intake.v1", owned: "clearsky.owned.v1", log: "clearsky.log.v1", body: "clearsky.body.v1", goals: "clearsky.goals.v1",
 };
 const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
@@ -50,6 +50,7 @@ export function merge(a = {}, b = {}) {
       .map((k) => { const x = a.log?.[k], y = b.log?.[k]; return [k, !x ? y : !y ? x : (x.t || 0) >= (y.t || 0) ? x : y]; })) : null,
     body: (a.body || b.body) ? Object.fromEntries(uniq(Object.keys(a.body || {}), Object.keys(b.body || {}))
       .map((k) => { const x = a.body?.[k], y = b.body?.[k]; return [k, !x ? y : !y ? x : (x.t || 0) >= (y.t || 0) ? x : y]; })) : null,
+    goals: !a.goals ? b.goals || null : !b.goals ? a.goals : (a.goals.at || 0) >= (b.goals.at || 0) ? a.goals : b.goals,
   };
 }
 

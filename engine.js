@@ -303,6 +303,7 @@ export function buildReport(r, pref) {
   const palette = PALETTES[palKey];
   const metals = col.undertone === "warm" ? "Gold, brass, rose gold" : col.undertone === "cool" ? "Silver, platinum, white gold" : "Both; mixed metals suit you";
   const colourInfo = {
+    undertone: col.undertone, contrast: col.contrast,
     swatches: [
       { label: "Skin", hex: hex(col.skinRgb), note: `${cap(col.depth)}, ${col.undertone}` },
       col.hair ? { label: "Hair", hex: hex(col.hair.rgb), note: cap(col.hair.name) } : null,

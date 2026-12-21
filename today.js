@@ -1,4 +1,4 @@
-// Today: the page people come back to. Whole-body wellness: skin routine with streaks, body habits,
+// Today: the page people come back to. Looks first (your scan, skin score and goals), then the daily work: skin routine with streaks, body habits,
 // a 10-minute daily workout, a 30-day program, progress photos and the skin score trend. Everything is stored in this browser only.
 // Free: 7-day preview from the first visit, then Plus. The barber card stays free.
 import { CONFIG } from "./config.js";
@@ -15,6 +15,8 @@ import { shareInvite } from "./share.js";
 import { onInstallable, isStandalone, isIOS } from "./pwa.js";
 import { pushSoon, syncing } from "./sync.js";
 import { bodyHTML, workoutHTML, wireBody, bodyToday, bodyDay, strengthWeek } from "./body.js";
+import { goalsHTML, wireGoals, loadGoals } from "./goals.js";
+import { SUBS, TIERS } from "./checkin.js";
 
 const root = document.getElementById("today");
 const DAY = 864e5, TRIAL_DAYS = 7;
@@ -73,7 +75,9 @@ function render() {
   const st = streak();
   const insight = analyse({ log: loadLog(), days: days(), done: complete, scans: (get(K.checkins, { entries: [] }).entries || []), firstAt: me.firstAt });
   const date = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
-  const hello = st.n >= 3 ? `${st.n} days in a row. Keep it going.` : dayN === 1 ? "Day one. Pick one habit and start there." : "Skin, body, sleep. A few minutes each, every day.";
+  const scans = get(K.checkins, { entries: [] }).entries || [], lastScore = scans[scans.length - 1]?.score;
+  const goals = loadGoals(), dailyGoals = goals.filter((g) => g.kind === "daily"), goalsDone = dailyGoals.filter((g) => g.done?.[dk()]).length;
+  const hello = st.n >= 3 ? `${st.n} days in a row. Keep it going.` : dayN === 1 ? "Day one. Here's your face, read. Set a goal and start there." : "Your look, your goals and today's steps, all in one place.";
 
   root.innerHTML = `
     <header class="td-hero">
@@ -82,19 +86,25 @@ function render() {
       <p class="td-hello">${esc(hello)}</p>
       <div class="td-stats">
         <div class="td-stat td-stat-ring">${ring(st.n)}<span><b>${st.n}</b><small>day streak</small></span></div>
+        <div class="td-stat"><small>Skin score</small><b>${lastScore ?? "—"}</b><span class="td-stat-sub">${lastScore != null ? esc(TIERS.find((x) => lastScore >= x.min).name) : "Scan to get one"}</span></div>
+        <div class="td-stat"><small>Goals today</small><b>${dailyGoals.length ? `${goalsDone}/${dailyGoals.length}` : goals.length || "—"}</b><span class="td-stat-sub">${goals.length ? `${goals.length} set` : "Set your first"}</span></div>
         <div class="td-stat"><small>Body today</small><b>${Math.round(bodyToday() * 100)}%</b><span class="td-stat-sub">${strengthWeek()}/3 workouts</span></div>
-        ${insight.stats.slice(0, 2).map((x) => `<div class="td-stat"><small>${esc(x.k)}</small><b>${esc(x.v)}</b>${x.d != null && Math.abs(x.d) >= (x.pct ? 1 : 0.1) ? `<i class="${x.d > 0 ? "up" : "down"}">${x.d > 0 ? "▲" : "▼"} ${x.pct ? Math.abs(Math.round(x.d)) + "%" : Math.abs(x.d) >= 1 ? Math.abs(Math.round(x.d)) : Math.abs(x.d).toFixed(1)}</i>` : ""}</div>`).join("")}
-        <div class="td-stat"><small>With Clearsky</small><b>Day ${dayN}</b></div>
       </div>
     </header>
-    <section class="td-fact"><span class="td-fact-ic" aria-hidden="true">✦</span><div><small>Today's fact</small><p>${esc(factOfDay())}</p></div></section>
+    <nav class="td-tabs" aria-label="Jump to">
+      <a href="#looks">Your look</a><a href="#goals">Goals</a><a href="#routine">Routine</a><a href="#bodyzone">Body</a><a href="#photos">Progress</a>
+    </nav>
     ${plus ? "" : open ? `<p class="td-trial"><span>Free preview</span>${t.left} day${t.left === 1 ? "" : "s"} left to try everything on this page.${t.invited ? " (2 weeks, thanks to your invite)" : ""}</p>` : ""}
     <div class="td-install glass" id="tdInstall" hidden></div>
-    ${briefingHTML(oneThing(open))}
+    ${looksCard()}
+    <section class="td-fact"><span class="td-fact-ic" aria-hidden="true">✦</span><div><small>Today's fact</small><p>${esc(factOfDay())}</p></div></section>
+    <div class="td-duo">
+      ${goalsHTML(me)}
+      ${briefingHTML(oneThing(open))}
+    </div>
     ${readCard(insight, plus)}
-    ${bodyHTML(open).replace("</section>", (open ? "" : lockCard("Your whole body", "Daily habits for movement, sleep, food and posture, with your week at a glance.")) + "</section>")}
     <div class="td-grid">
-      <section class="td-card glass td-routine ${open ? "" : "is-locked"}">
+      <section class="td-card glass td-routine ${open ? "" : "is-locked"}" id="routine">
         <header><p class="label">Skin routine</p><h2>Today's steps</h2></header>
         ${checklist("am", "Morning", SUN)}${checklist("pm", "Evening", MOON)}
         ${history()}
@@ -106,14 +116,64 @@ function render() {
         ${checkinHTML(plus, (k) => complete(days()[k]))}
         <section class="td-card glass td-program ${open ? "" : "is-locked"}">${program()}${open ? "" : lockCard("Daily programs", "A small task each day for 30 days: clearer skin, a stronger body, sharper habits, your best cut.")}</section>
         ${productsCard()}
-        <section class="td-card glass td-score">${score()}</section>
         ${inviteCard(plus, t)}
-        ${me.barber ? `<section class="td-card glass td-barber"><p class="label">Your cut · free</p><h3>${esc(me.barber.name)}</h3><p class="muted">${esc(me.barber.sides)}</p><button type="button" class="btn btn-ink btn-sm" data-show-barber>Show at the barber</button></section>` : ""}
       </div>
       <section class="td-card glass td-photos ${open ? "" : "is-locked"}" id="photos">${photosShell()}${open ? "" : lockCard("See your progress", "Same-angle photos with a before-and-after slider. They never leave your phone.")}</section>
     </div>
+    <div id="bodyzone" class="td-bodyzone">
+    ${bodyHTML(open).replace("</section>", (open ? "" : lockCard("Your whole body", "Daily habits for movement, sleep, food and posture, with your week at a glance.")) + "</section>")}
+    </div>
     <p class="td-fine">${syncing() ? "Your progress is saved to your account and syncs across devices. Photos stay on this device." : `Saved in this browser only. <a href="account.html?next=today.html">Sign in</a> to keep your progress on any device.`} Not medical advice: if spots are painful, deep or scarring, see a doctor.</p>`;
   wire(open);
+}
+
+// Your look: the scan, front and centre. Face shape, skin score with sub-scores, what suits you, and
+// what to work on, with the rescan one tap away.
+function looksCard() {
+  const L = me.looks || {}, e = get(K.checkins, { entries: [] }).entries || [], last = e[e.length - 1];
+  const since = between(me.at, Date.now()), next = last ? sod(last.t) + 7 * DAY : Date.now(), due = Date.now() >= next;
+  const tier = last ? TIERS.find((x) => last.score >= x.min) : null, nextTier = last ? [...TIERS].reverse().find((x) => x.min > last.score) : null;
+  const delta = e.length > 1 ? last.score - e[0].score : null;
+  const pts = e.slice(-8);
+  const spark = pts.length > 1 ? (() => {
+    const W = 200, H = 44, lo = Math.min(...pts.map((x) => x.score)) - 4, hi = Math.max(...pts.map((x) => x.score)) + 4;
+    const xy = pts.map((x, i) => [(i / (pts.length - 1)) * W, H - ((x.score - lo) / (hi - lo || 1)) * H]);
+    return `<svg class="lk-spark" viewBox="-4 -6 ${W + 8} ${H + 12}" aria-hidden="true"><polyline points="${xy.map((p) => p.join(",")).join(" ")}"/>${xy.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6"/>`).join("")}</svg>`;
+  })() : "";
+  const R = 52, C = 2 * Math.PI * R;
+  const gauge = `<div class="lk-gauge"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" class="bg"/><circle cx="60" cy="60" r="${R}" class="fg" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - (last?.score || 0) / 100)}"/></svg>
+    <div><b>${last ? last.score : "—"}</b><small>${last ? esc(tier.name) : "No score yet"}</small></div></div>`;
+  const subs = last?.subs ? `<ul class="lk-subs">${Object.entries(SUBS).map(([k, m]) => { const v = last.subs[k]; return v == null ? "" : `<li><span>${esc(m.label)}</span><i style="--p:${v}%"></i><b>${v}</b></li>`; }).join("")}</ul>` : `<p class="muted lk-none">Scan close up, in daylight, facing the light. ClearSky only scores skin from a clear photo.</p>`;
+  const facts = [
+    L.symmetry ? ["Symmetry", `${L.symmetry}<em>/100</em>`] : null,
+    L.tilt ? ["Eye tilt", esc(L.tilt)] : null,
+    L.undertone ? ["Undertone", esc(L.undertone[0].toUpperCase() + L.undertone.slice(1))] : null,
+    L.contrast ? ["Contrast", esc(L.contrast[0].toUpperCase() + L.contrast.slice(1))] : null,
+  ].filter(Boolean);
+  const cut = L.hair?.name || me.cuts?.[0];
+  const best = [
+    cut ? `<div class="lk-best-i"><small>Best cut</small><b>${esc(cut)}</b>${me.barber ? `<button type="button" class="link" data-show-barber>Barber card</button>` : ""}</div>` : "",
+    L.frames ? `<div class="lk-best-i"><small>Best frames</small><b>${esc(L.frames.name)}</b></div>` : "",
+    L.palette?.length ? `<div class="lk-best-i"><small>Your colours</small><span class="lk-pal">${L.palette.map((c) => `<i style="--c:${esc(c.hex)}" title="${esc(c.name)}"></i>`).join("")}</span></div>` : "",
+  ].join("");
+  const focus = (L.focus || (me.priorities || []).map((t) => ({ title: t }))).slice(0, 3);
+  return `<section class="td-card glass lk" id="looks">
+    <div class="lk-top">
+      <div><p class="label">Your look · scanned ${since === 0 ? "today" : since === 1 ? "yesterday" : `${since} days ago`}</p>
+        <h2 class="lk-title">${L.shapePath ? `<svg viewBox="0 0 72 88" class="lk-shape" aria-hidden="true"><path d="${esc(L.shapePath)}"/></svg>` : ""}${esc(me.shape || "Your")} face</h2></div>
+      <div class="lk-cta"><a class="btn ${due ? "btn-ink" : "btn-glass"} btn-sm" href="start.html#scan">${due ? (last ? "Rescan for this week's score" : "Scan for your skin score") : "Rescan"}</a>
+        <small>${due ? "Takes about a minute" : `Next weekly check-in ${new Date(next).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`}</small></div>
+    </div>
+    <div class="lk-grid">
+      <div class="lk-skin"><p class="lk-h">Skin score</p>${gauge}
+        <p class="lk-delta">${delta != null ? `<b class="${delta >= 0 ? "up" : "down"}">${delta >= 0 ? "+" : ""}${delta}</b> since your first scan` : last ? "Your first reading. Rescan weekly to see it move." : ""}${nextTier && last ? `<br><span>${nextTier.min - last.score} points to ${esc(nextTier.name)}</span>` : ""}</p>${spark}</div>
+      <div class="lk-mid"><p class="lk-h">Breakdown</p>${subs}
+        ${facts.length ? `<dl class="lk-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` : ""}</div>
+      <div class="lk-side">${best ? `<p class="lk-h">What suits you</p><div class="lk-best">${best}</div>` : ""}
+        ${focus.length ? `<p class="lk-h">Work on</p><ol class="lk-focus">${focus.map((f) => `<li><b>${esc(f.title)}</b>${f.text ? `<span>${esc(f.text)}</span>` : ""}</li>`).join("")}</ol>` : ""}</div>
+    </div>
+    ${me.looks ? "" : `<p class="lk-old">Rescan once to see your full breakdown here.</p>`}
+  </section>`;
 }
 
 function firstName() {
@@ -256,6 +316,7 @@ function wire(open) {
   installCard();
   wireBriefing(root, render);
   wireCheckin(root, render);
+  wireGoals(root, me, render);
   root.querySelector("[data-invite]")?.addEventListener("click", async (e) => {
     const b = e.currentTarget, ok = await shareInvite();
     if (!ok) return;
@@ -263,12 +324,12 @@ function wire(open) {
     if (t && !t.shared && !premium()) { put(K.trial, { ...t, shared: true, bonus: (t.bonus || 0) + 7 }); render(); }
     else b.textContent = ok === "copied" ? "Link copied" : "Sent";
   });
-  root.querySelector("[data-show-barber]")?.addEventListener("click", () => {
+  root.querySelectorAll("[data-show-barber]").forEach((el) => el.addEventListener("click", () => {
     const b = me.barber, card = document.createElement("article");
     card.className = "bc-card";
     card.innerHTML = `<header class="bc-head"><p class="label">Show this to your barber</p><h4>${esc(b.name)}</h4></header><dl class="bc-rows">${[["Sides", b.sides], ["Top", b.top], ["Front", b.front], ["Style it", b.finish]].map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><p class="bc-say"><span>Or just say</span>“${esc(b.say)}”</p>`;
     showFull(card);
-  });
+  }));
   if (!open) return;
   wireBody(root, render);
   root.querySelectorAll(".td-check[data-when]").forEach((b) => b.addEventListener("click", () => {

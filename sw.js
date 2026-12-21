@@ -1,8 +1,8 @@
 // Offline + instant loading for the installed app. Our own files are served from the cache right
 // away and refreshed in the background, so the app opens instantly and updates on the next open.
-const CACHE = "clearsky-v4";
+const CACHE = "clearsky-v5";
 const SHELL = ["today.html", "products.html", "start.html", "account.html", "pricing.html", "index.html", "about.html", "styles.css", "landing.js",
-  "today.js", "daily.js", "products-page.js", "plan.js", "products.js", "programs.js", "snapshot.js", "barber.js", "engine.js", "sync.js", "auth.js",
+  "today.js", "daily.js", "goals.js", "body.js", "checkin.js", "insights.js", "products-page.js", "plan.js", "products.js", "programs.js", "snapshot.js", "barber.js", "engine.js", "sync.js", "auth.js",
   "config.js", "lock.js", "aihair.js", "share.js", "pwa.js", "region.js", "manifest.webmanifest", "icons/icon-192.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {

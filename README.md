@@ -71,3 +71,11 @@ Off until `supabaseUrl` and `supabaseAnonKey` are set in `config.js`. Then a "Si
 ## Checkout
 
 Choosing a plan on `pricing.html` opens `checkout.html?plan=…`. Signed-out visitors are sent to create an account first (`account.html?mode=signup&next=checkout.html?plan=…`, carried through the confirmation email) and come back to checkout. Checkout shows the plan, an order summary, a discount code box (codes from the `coupons` table, e.g. TRIAL2027) and "Continue to payment", which opens the plan's Stripe Payment Link once its `url` is set in `config.js`.
+
+## Today: your look and your goals
+
+Today opens on **Your look**: face shape, the skin score gauge with its four sub-scores and trend, symmetry, eye tilt, undertone and contrast, best cut and frames, your colours and the top things to work on, with the rescan button beside it. These come from a small `looks` summary saved by `snapshot.js` (words and numbers only, no photo or landmarks). Section tabs jump to Your look, Goals, Routine, Body and Progress.
+
+**Your goals** (`goals.js`, free): people set their own goals: daily habits with streaks, number targets with a progress bar (skin-score goals update from each scan) and one-off goals. Suggestions come from the scan. Synced with the account like the rest of Today.
+
+**Forecast**: until someone sets their location, the card shows a real forecast for Montecito, CA, marked "Sample", with a "Set my location" button (`SAMPLE_LOC` in `daily.js`).
