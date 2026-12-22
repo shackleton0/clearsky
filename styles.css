@@ -2610,3 +2610,8 @@ html { scroll-behavior: auto; }
 .rs-notes { display: grid; gap: 6px; margin-top: 14px; }
 .rs-notes .rs-light, .rs-notes .rs-saved { margin: 0; }
 @media (max-width: 480px) { .rs-ring { width: 96px; height: 96px; } .rs-ring b { font-size: 1.9rem; } .rs-skin { gap: 14px; } }
+#studio.is-done { display: none; }
+.rs-again { display: inline-block; margin-top: 6px; font-size: .88rem; }
+@media (max-width: 760px) { .tour-card { background: #fff !important; box-shadow: 0 24px 50px -16px rgba(12,26,44,.45), 0 0 0 1px rgba(12,26,44,.06); } }
+.lk-focus li { grid-template-columns: 24px 1fr; align-items: center; }
+.lk-focus li::before { grid-row: auto; }

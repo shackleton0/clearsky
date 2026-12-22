@@ -343,7 +343,9 @@ async function run(img, oval = null, preset = null) {
   window.dispatchEvent(new CustomEvent("clearsky:report"));
   setStatus(multiNote ? `Your report is ready. ${multiNote}` : "Your report is ready.");
   await wait(300);
-  $("report").scrollIntoView({ behavior: "smooth" });
+  // Results take the screen: the scan controls fold away, with "Scan again" on the report.
+  $("studio").classList.add("is-done");
+  $("report").scrollIntoView({ block: "start" });
   setTimeout(() => setProgress(0), 1200);
 }
 

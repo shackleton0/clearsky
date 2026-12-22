@@ -25,13 +25,16 @@ export function renderSummary(r, rep) {
   const skin = s.ok
     ? `<div class="rs-ring"><svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="${R}" class="bg"/><circle cx="55" cy="55" r="${R}" class="fg" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C * (1 - s.score / 100)}"/></svg><div><b>${s.score}</b><small>${esc(s.tier)}</small></div></div>
        <div class="rs-skin-copy"><p class="label">Skin score <span class="rs-margin" title="Scores can move this much with light alone">±${s.margin}</span></p>
-       <p class="rs-hold">Holding you back: <b>${esc(s.focusLabel)}</b></p>${s.target ? `<p class="rs-target">Your target: ${s.target}</p>` : ""}
+       <p class="rs-hold">${s.score >= 85 ? `Your skin reads clear. <b>Keep it there.</b>` : `Holding you back: <b>${esc(s.focusLabel)}</b>`}</p>${s.target ? `<p class="rs-target">Your target: ${s.target}</p>` : ""}
 </div>`
     : `<div class="rs-ring is-empty"><div><b>—</b><small>No score</small></div></div>
        <div class="rs-skin-copy"><p class="label">Skin score</p><p class="rs-hold">This photo wasn't clear enough to score your skin fairly.</p>
        <a class="btn btn-glass btn-sm" href="#studio">Retake close up, facing a window</a></div>`;
 
-  const first = s.ok
+  const keep = s.ok && s.score >= 85;
+  const first = keep
+    ? `<div class="rs-first"><span class="rs-first-n">1</span><div><p class="label">Do this first</p><h3>Protect what you've got</h3><p>SPF 30 or higher every morning, a gentle cleanser at night, and a moisturiser. Rescan weekly so you catch any change early.</p></div></div>`
+    : s.ok
     ? `<div class="rs-first"><span class="rs-first-n">1</span><div><p class="label">Do this first</p><h3>${s.focusLabel === "Breakouts" ? "Calm your breakouts" : `Work on ${esc(s.focusLabel.toLowerCase())}`}</h3><p>${esc(s.step)}</p>
         ${s.focus === "breakouts" ? `<p class="rs-note">Painful, deep or scarring spots are worth showing a doctor or pharmacist.</p>` : ""}</div></div>`
     : rep.priorities?.[0] ? `<div class="rs-first"><span class="rs-first-n">1</span><div><p class="label">Do this first</p><h3>${esc(rep.priorities[0].title)}</h3><p>${esc(rep.priorities[0].text)}</p></div></div>` : "";
@@ -43,11 +46,11 @@ export function renderSummary(r, rep) {
         <div class="rs-facts">
           <div class="rs-fact"><svg viewBox="0 0 72 88" class="rs-shape" aria-hidden="true"><path d="${esc(rep.shape.path)}"/></svg><div><small>Face shape</small><b>${esc(rep.shape.name)}</b></div></div>
           ${cut ? `<div class="rs-fact"><span class="rs-ic" aria-hidden="true">✂</span><div><small>Best haircut</small><b>${esc(cut)}</b></div></div>` : ""}
-          ${rep.colour?.palette?.length ? `<div class="rs-fact"><span class="rs-pal">${rep.colour.palette.slice(0, 4).map((c) => `<i style="--c:${esc(c.hex)}"></i>`).join("")}</span><div><small>Your colours</small><b>${esc(rep.colour.palette.slice(0, 2).map((c) => c.name).join(", "))}</b></div></div>` : ""}
+          ${rep.frameTop ? `<div class="rs-fact"><span class="rs-ic" aria-hidden="true">◎</span><div><small>Best glasses</small><b>${esc(rep.frameTop.name)}</b></div></div>` : ""}
         </div>
       </div>
       ${s.ok ? `<div class="rs-notes">
-        ${s.shift ? `<p class="rs-light">Your light is ${esc(s.shift)} than last time, so part of any change may be the light. Scan where you did last time for a fair comparison.</p>` : ""}
+        ${s.shift ? `<p class="rs-light"><b>Not saved as this week's score.</b> Your light is ${esc(s.shift)} than last time, so the number isn't a fair comparison. Rescan where you did last time, or open "Your skin score" below to log it anyway.</p>` : ""}
         <p class="rs-saved" data-rs-saved hidden>Saved to your progress photos on this phone · <button type="button" class="link" data-rs-undo>Undo</button></p></div>` : ""}
       ${first}
     </section>
@@ -70,9 +73,14 @@ export function renderSummary(r, rep) {
   let hb = head?.querySelector(".rs-head-go");
   if (head && !hb) { hb = document.createElement("a"); hb.className = "btn btn-ink rs-head-go"; head.append(hb); }
   if (hb) { hb.href = nextHref(); hb.innerHTML = `${signedOut ? "Start my free plan" : "Open my plan"} ${ARROW}`; }
+  if (head && !head.querySelector(".rs-again")) {
+    const again = document.createElement("button"); again.type = "button"; again.className = "rs-again link"; again.textContent = "Scan again";
+    again.onclick = () => { const st = document.getElementById("studio"); st?.classList.remove("is-done"); st?.scrollIntoView({ block: "start" }); };
+    head.querySelector("div")?.append(again);
+  }
 
   // Good scans become progress photos automatically (this device only), so before/after just works.
-  if (s.ok && r.aligned && r.points) {
+  if (s.ok && !s.shift && r.aligned && r.points) {
     cropFace(r).then((blob) => blob && saveScanPhoto(blob, s.score)).then((id) => {
       const note = box.querySelector("[data-rs-saved]"); if (!note || !id) return;
       note.hidden = false;

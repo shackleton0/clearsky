@@ -58,7 +58,7 @@ export function lastScanHint() {
   const e = load().entries, last = e[e.length - 1];
   if (!last) return null;
   const day = new Date(last.t).toLocaleDateString(undefined, { weekday: "long" });
-  const light = last.light ? (last.light.b > 75 ? "bright light" : last.light.b < 55 ? "softer light" : "even daylight") : "daylight";
+  const light = last.light ? (last.light.b > 78 ? "bright light" : last.light.b < 55 ? "dim light" : "good, even light") : "good light";
   return { text: `Last check-in: ${day} ${last.light ? PART(last.light.h) : ""}, ${light}, score ${last.score}.`, tip: "Scan in the same spot, around the same time of day, facing the same window. That's what makes week-to-week scores fair." };
 }
 
@@ -152,7 +152,7 @@ function streakOf(entries) {
 }
 
 // ---------- Render ----------
-export function renderCheckin(el, r) {
+export function renderCheckin(el, r, force = false) {
   const q = skinQuality(r);
   if (!q.ok) return renderRetake(el, q.why, load().entries);
   const now = Date.now();
@@ -160,7 +160,11 @@ export function renderCheckin(el, r) {
   const data = load();
   const prior = data.entries.filter((e) => e.d !== dayKey(now)); // a rescan on the same day replaces that day
   const prev = prior[prior.length - 1] || null;
-  const usable = r.confidence >= MIN_CONFIDENCE; // the gate above already covers most of this
+  // Light clearly different from last time: don't log it as this week's score unless asked to,
+  // because the change would be the light, not the skin.
+  const shiftNow = lightShift(prev, r.skin);
+  const held = !!shiftNow && !force;
+  const usable = r.confidence >= MIN_CONFIDENCE && !held; // the gate above already covers most of this
 
   let logged = false;
   if (usable) {
@@ -183,7 +187,7 @@ export function renderCheckin(el, r) {
   const nextAt = startOfDay(now) + 7 * DAY;
   const streak = usable ? streakOf(entries) : streakOf(prior);
   const early = prev && daysBetween(prev.t, now) < 5;
-  const shift = lightShift(prev, r.skin);
+  const shift = shiftNow;
 
   const badges = [];
   if (!prev && usable) badges.push("First check-in");
@@ -203,10 +207,10 @@ export function renderCheckin(el, r) {
       </div>
       <div class="ci-head">
         <p class="ci-tier">${esc(tier.name)}${target ? ` <span>→ target ${target}</span>` : ` <span>Top tier. Keep it here.</span>`}</p>
-        ${shift ? `<p class="ci-note ci-light">Your light is ${shift} than last time, so this change may be the light, not your skin. For a fair comparison, scan where you did last time.</p>` : ""}
+        ${held ? `<div class="ci-note ci-light"><b>Not logged yet.</b> Your light is ${shift} than last time, so this score isn't a fair comparison. Rescan where you did last time, or <button type="button" class="link" data-ci-force>log it anyway</button> if your light has changed for good.</div>` : shift ? `<p class="ci-note ci-light">Logged, though your light is ${shift} than last time. Your next scans in this light will compare fairly.</p>` : ""}
         ${delta != null && !shift ? `<p class="ci-delta ${Math.abs(delta) <= NOISE ? "flat" : delta > 0 ? "up" : "down"}">${deltaText(delta, prev)}</p>` : usable ? `<p class="ci-delta flat">This is your baseline. Your next check-in shows what changed.</p>` : ""}
         ${badges.length ? `<div class="ci-badges">${badges.map((b) => `<span>${esc(b)}</span>`).join("")}</div>` : ""}
-        ${!usable ? `<p class="ci-warn">This scan wasn't logged: the lighting or focus wasn't good enough to compare fairly. Rescan facing a window in daylight.</p>` : ""}
+        ${!usable && !held ? `<p class="ci-warn">This scan wasn't logged: the lighting or focus wasn't good enough to compare fairly. Rescan facing a window in daylight.</p>` : ""}
         ${usable && !logged ? `<p class="ci-warn">Your browser blocked saving, so this check-in won't be remembered next time.</p>` : ""}
         ${early ? `<p class="ci-note">Early check-in. Skin readings swing a little day to day, so weekly comparisons are the ones to trust.</p>` : ""}
       </div>
@@ -242,9 +246,10 @@ export function renderCheckin(el, r) {
 
     ${trendBlock(entries, plus)}
 
-    <p class="ci-foot">Check-ins are saved in this browser only (scores, not photos). <button type="button" class="ci-reset" id="ciReset">Reset check-ins</button></p>`;
+    <p class="ci-foot">Scores are saved in this browser (and your account if you sign in). Scan photos stay on this phone, on your Progress tab. <button type="button" class="ci-reset" id="ciReset">Reset check-ins</button></p>`;
 
   el.querySelector("#ciRemind").addEventListener("click", () => downloadIcs(nextAt));
+  el.querySelector("[data-ci-force]")?.addEventListener("click", () => { renderCheckin(el, r, true); window.dispatchEvent(new CustomEvent("clearsky:logged")); });
   el.querySelector("#ciReset").addEventListener("click", () => {
     if (!confirm("Delete all saved check-ins from this browser?")) return;
     try { localStorage.removeItem(KEY); } catch { /* ignore */ }

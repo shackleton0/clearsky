@@ -124,7 +124,7 @@ async function openScan() {
   scrollTo({ top: 0 });
   if (!scanReady) scanReady = (async () => {
     const doc = new DOMParser().parseFromString(await (await fetch("index.html")).text(), "text/html");
-    for (const id of ["studio", "report", "principles"]) {
+    for (const id of ["studio", "report"]) {
       const el = doc.getElementById(id); if (!el) continue;
       el.classList.remove("reveal"); el.querySelectorAll(".reveal").forEach((x) => x.classList.remove("reveal"));
       scanBox.append(document.importNode(el, true));

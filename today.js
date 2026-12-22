@@ -238,7 +238,7 @@ function looksCard() {
       <div class="lk-mid"><p class="lk-h">Breakdown</p>${subs}
         ${facts.length ? `<dl class="lk-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` : ""}</div>
       <div class="lk-side">${best ? `<p class="lk-h">What suits you</p><div class="lk-best">${best}</div>` : ""}
-        ${focus.length ? `<p class="lk-h">Work on</p><ol class="lk-focus">${focus.map((f) => `<li><b>${esc(f.title)}</b>${f.text ? `<span>${esc(f.text)}</span>` : ""}</li>`).join("")}</ol>` : ""}</div>
+        ${focus.length ? `<p class="lk-h">Work on</p><ol class="lk-focus">${focus.map((f) => `<li><b>${esc(f.title)}</b></li>`).join("")}</ol>` : ""}</div>
     </div>
     ${me.looks ? "" : `<p class="lk-old">Rescan once to see your full breakdown here.</p>`}
   </section>`;
@@ -270,14 +270,15 @@ function oneThing(open) {
   const left = (w) => steps(w).filter((s) => !(rec[w] || []).includes(s.key));
   const p = get(K.prog, null), prog = p && PROGRAMS.find((x) => x.id === p.id);
   const n = p ? Math.min(30, between(p.start, Date.now()) + 1) : 0;
-  if (open && h < 12 && left("am").length) return ["Morning routine", `${left("am").length} step${left("am").length === 1 ? "" : "s"}: ${left("am").map((s) => s.step.toLowerCase()).join(", ")}. About two minutes.`];
-  if (open && h >= 12 && h < 20 && !bodyDay().w) return ["Today's workout", "Ten minutes, no equipment. It's waiting on this page."];
+  // Core first: the skin routine, then the goals people set, then the check-in. Body extras come last.
+  if (open && h < 15 && left("am").length) return ["Morning routine", `${left("am").length} step${left("am").length === 1 ? "" : "s"}: ${left("am").map((s) => s.step.toLowerCase()).join(", ")}. About two minutes.`];
+  if (open && h >= 17 && left("pm").length) return ["Evening routine", `${left("pm").length} step${left("pm").length === 1 ? "" : "s"} before bed: ${left("pm").map((s) => s.step.toLowerCase()).join(", ")}.`];
+  const g = loadGoals().filter((x) => x.kind === "daily" && !x.done?.[dk()]);
+  if (g.length) return [g[0].title, `One of your goals for today${g.length > 1 ? `, and ${g.length - 1} more` : ""}. Tick it on the Goals tab.`];
   if (open && prog && !(p.done || []).includes(n)) return [fill(prog.days[n - 1][0], me), fill(prog.days[n - 1][1], me)];
   const log = loadLog()[dk()];
   if (!log || log.stress == null) return ["Your daily check-in", "Six taps, ten seconds. It's how Clearsky learns what your skin responds to."];
-  if (open && h >= 17 && left("pm").length) return ["Evening routine", `${left("pm").length} step${left("pm").length === 1 ? "" : "s"} before bed.`];
   if (shopSummary(me.regimen).owned === 0) return ["Get your first product", "Sunscreen first. It's the one that makes the biggest difference."];
-  if (open && bodyToday() < 0.6) return ["Your body habits", "A few left today. Tick them off as you go."];
   return ["You're on track", "Everything for today is done. Get some sleep."];
 }
 
