@@ -228,7 +228,7 @@ export async function photoBackup() {
 export async function setReminder(on, nextAt) {
   const s = await client();
   if (!user) return false;
-  const { error } = await s.rpc("set_checkin_reminder", { on, next_at: nextAt ? new Date(nextAt).toISOString() : null });
+  const { error } = await s.rpc("set_checkin_reminder", { enable: on, next_at: nextAt ? new Date(nextAt).toISOString() : null });
   if (error) { console.error(error); return false; }
   return true;
 }

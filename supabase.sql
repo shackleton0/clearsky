@@ -165,12 +165,12 @@ alter table public.profiles add column if not exists next_checkin_at timestamptz
 alter table public.profiles add column if not exists last_reminded_at timestamptz;
 alter table public.profiles add column if not exists unsub_token uuid not null default gen_random_uuid();
 
-create or replace function public.set_checkin_reminder(on boolean, next_at timestamptz) returns void
+create or replace function public.set_checkin_reminder(enable boolean, next_at timestamptz) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null then return; end if;
   insert into public.profiles (id, email) select id, email from auth.users where id = auth.uid() on conflict (id) do nothing;
-  update public.profiles set remind_checkin = on, next_checkin_at = coalesce(next_at, next_checkin_at, now() + interval '7 days') where id = auth.uid();
+  update public.profiles set remind_checkin = enable, next_checkin_at = coalesce(next_at, next_checkin_at, now() + interval '7 days') where id = auth.uid();
 end $$;
 revoke all on function public.set_checkin_reminder(boolean, timestamptz) from anon, public;
 grant execute on function public.set_checkin_reminder(boolean, timestamptz) to authenticated;
