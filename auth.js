@@ -48,7 +48,7 @@ async function refresh() {
   user = data.session?.user || null;
   plan = "free"; profile = null;
   if (user) {
-    const [a, p] = await Promise.all([sb.rpc("my_access"), sb.from("profiles").select("full_name, plan, coupon, plan_since, created_at").eq("id", user.id).maybeSingle()]);
+    const [a, p] = await Promise.all([sb.rpc("my_access"), sb.from("profiles").select("*").eq("id", user.id).maybeSingle()]);
     if (a.error) console.error(a.error); else plan = a.data?.plan || "free";
     if (!p.error) profile = p.data;
   }
@@ -208,3 +208,28 @@ export async function adminUsers() {
   if (error) fail(error);
   return data || [];
 }
+
+// ---------- Private photo backup (opt-in) ----------
+// Progress photos normally live only on this phone. With backup on, they're also kept in a private
+// storage folder only this account can read (Supabase Storage, bucket "progress", folder = user id).
+export async function photoBackup() {
+  const s = await client();
+  if (!user) return null;
+  const dir = user.id, B = s.storage.from("progress");
+  return {
+    async list() { const { data, error } = await B.list(dir, { limit: 500 }); if (error) throw error; return (data || []).map((f) => f.name); },
+    async put(name, blob) { const { error } = await B.upload(`${dir}/${name}`, blob, { contentType: "image/jpeg", upsert: true }); if (error) throw error; },
+    async get(name) { const { data, error } = await B.download(`${dir}/${name}`); if (error) throw error; return data; },
+    async remove(name) { await B.remove([`${dir}/${name}`]); },
+  };
+}
+
+// ---------- Weekly check-in reminder email (opt-in) ----------
+export async function setReminder(on, nextAt) {
+  const s = await client();
+  if (!user) return false;
+  const { error } = await s.rpc("set_checkin_reminder", { on, next_at: nextAt ? new Date(nextAt).toISOString() : null });
+  if (error) { console.error(error); return false; }
+  return true;
+}
+export const reminderOn = () => !!profile?.remind_checkin;

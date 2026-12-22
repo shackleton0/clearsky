@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Clearsky — Reminders</title>
+  <meta name="robots" content="noindex" />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200;300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="section" style="max-width:520px;padding-top:clamp(90px,14vh,140px)">
+    <a href="index.html" class="wordmark" aria-label="Clearsky">clear<span>sky</span></a>
+    <h1 style="font-weight:300;letter-spacing:-.03em;font-size:2.2rem;margin:28px 0 10px" id="h">Turning off reminders…</h1>
+    <p class="muted" id="p"></p>
+    <p style="margin-top:24px"><a class="btn btn-glass btn-sm" href="today.html">Back to Clearsky</a></p>
+  </main>
+  <script type="module">
+    import { CONFIG } from "./config.js";
+    const t = new URLSearchParams(location.search).get("t"), h = document.getElementById("h"), p = document.getElementById("p");
+    const done = (a, b) => { h.textContent = a; p.textContent = b; };
+    if (!t) done("Nothing to change", "This link is missing its code. You can switch reminders off on your Today page.");
+    else fetch(`${CONFIG.supabaseUrl}/rest/v1/rpc/unsubscribe_reminders`, { method: "POST", headers: { apikey: CONFIG.supabaseAnonKey, Authorization: `Bearer ${CONFIG.supabaseAnonKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ token: t }) })
+      .then((r) => r.json()).then((ok) => ok === true ? done("Reminders are off", "You won't get any more check-in emails. You can turn them back on from your Today page any time.") : done("Link not recognised", "It may have expired. You can switch reminders off on your Today page."))
+      .catch(() => done("Couldn't reach the server", "Please try the link again in a minute."));
+  </script>
+</body>
+</html>

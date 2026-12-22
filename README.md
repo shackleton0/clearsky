@@ -107,3 +107,17 @@ and results layout from the hidden `#scanParts` block in `index.html`.
   (first vs now, a month ago, last time), the change in points, and the score chart.
 - Daily keeps the skin routine, forecast and check-in up front; workouts, body habits and products
   are folded under "Body & lifestyle".
+
+## Long-term: reminders, photo safety, score scale
+
+- **Score scale:** a sub-score of 90 means "good"; 91–100 needs better than good. The total is
+  65% average + 35% weakest area. Redness is shown as an amount (lower is better) via `shown()`.
+- **Since last time:** a rescan shows the total change and each area that moved beyond normal variation.
+- **Rounds:** the 8-week skin program restarts on the new weakest area after each round (Round 2, 3…).
+- **Monthly recap** on the Your look card once there's a month of check-ins.
+- **Photo safety:** the site asks the browser to keep its storage (`navigator.storage.persist`), and
+  signed-in users can turn on a private backup (Supabase Storage bucket `progress`, own folder only).
+- **Reminder emails:** "Email me when it's time" on Today. `netlify/functions/checkin-reminders.mjs`
+  runs daily and emails people whose check-in is due through Resend; `unsubscribe.html` turns them
+  off with one click. Needs Netlify env vars: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
+  RESEND_API_KEY, REMINDER_FROM, SITE_URL. Database parts: sections 8 and 9 of `supabase.sql`.

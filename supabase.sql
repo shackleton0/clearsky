@@ -158,3 +158,57 @@ revoke all on function public.is_admin() from anon, public;
 revoke all on function public.admin_users() from anon, public;
 grant execute on function public.is_admin() to authenticated;
 grant execute on function public.admin_users() to authenticated;
+
+-- 8. Weekly check-in reminder email (opt-in) and one-click unsubscribe.
+alter table public.profiles add column if not exists remind_checkin boolean not null default false;
+alter table public.profiles add column if not exists next_checkin_at timestamptz;
+alter table public.profiles add column if not exists last_reminded_at timestamptz;
+alter table public.profiles add column if not exists unsub_token uuid not null default gen_random_uuid();
+
+create or replace function public.set_checkin_reminder(on boolean, next_at timestamptz) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return; end if;
+  insert into public.profiles (id, email) select id, email from auth.users where id = auth.uid() on conflict (id) do nothing;
+  update public.profiles set remind_checkin = on, next_checkin_at = coalesce(next_at, next_checkin_at, now() + interval '7 days') where id = auth.uid();
+end $$;
+revoke all on function public.set_checkin_reminder(boolean, timestamptz) from anon, public;
+grant execute on function public.set_checkin_reminder(boolean, timestamptz) to authenticated;
+
+-- Anyone with the link in a reminder email can switch reminders off, no sign-in needed.
+create or replace function public.unsubscribe_reminders(token uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  update public.profiles set remind_checkin = false where unsub_token = token;
+  get diagnostics n = row_count;
+  return n > 0;
+end $$;
+grant execute on function public.unsubscribe_reminders(uuid) to anon, authenticated;
+
+-- Used only by the scheduled sender (service role): who is due, then mark them sent.
+create or replace function public.due_reminders() returns table (id uuid, email text, name text, token uuid)
+language sql security definer stable set search_path = public as $$
+  select p.id, u.email::text, coalesce(p.full_name, split_part(u.email, '@', 1)), p.unsub_token
+  from public.profiles p join auth.users u on u.id = p.id
+  where p.remind_checkin and u.email_confirmed_at is not null
+    and p.next_checkin_at <= now()
+    and (p.last_reminded_at is null or p.last_reminded_at < p.next_checkin_at);
+$$;
+create or replace function public.mark_reminded(ids uuid[]) returns void
+language sql security definer set search_path = public as $$
+  update public.profiles set last_reminded_at = now() where id = any(ids);
+$$;
+revoke all on function public.due_reminders() from anon, authenticated, public;
+revoke all on function public.mark_reminded(uuid[]) from anon, authenticated, public;
+
+-- 9. Private progress-photo backup (opt-in). Each account can only touch its own folder.
+insert into storage.buckets (id, name, public) values ('progress', 'progress', false) on conflict (id) do nothing;
+drop policy if exists "progress own read" on storage.objects;
+drop policy if exists "progress own write" on storage.objects;
+drop policy if exists "progress own update" on storage.objects;
+drop policy if exists "progress own delete" on storage.objects;
+create policy "progress own read" on storage.objects for select to authenticated using (bucket_id = 'progress' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "progress own write" on storage.objects for insert to authenticated with check (bucket_id = 'progress' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "progress own update" on storage.objects for update to authenticated using (bucket_id = 'progress' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "progress own delete" on storage.objects for delete to authenticated using (bucket_id = 'progress' and (storage.foldername(name))[1] = auth.uid()::text);

@@ -6,7 +6,7 @@ import { renderPlan, renderShop } from "./plan.js";
 import { initAiHair } from "./aihair.js";
 import { renderEssentials } from "./essentials.js";
 import { renderCheckin, skinQuality, lastScanHint } from "./checkin.js";
-import { initAuth, mountNavAccount, onAuth } from "./auth.js";
+import { initAuth, mountNavAccount, onAuth, setReminder, reminderOn } from "./auth.js";
 import { gate, scramble, premium } from "./lock.js";
 import { drawOverlay, addChips, clearOverlay, addHairTint } from "./stageoverlay.js";
 import { SPARSE, CONT } from "./meshdata.js";
@@ -341,6 +341,7 @@ async function run(img, oval = null, preset = null) {
   setProgress(100);
   renderReport(r);
   window.dispatchEvent(new CustomEvent("clearsky:report"));
+  moveReminder();
   setStatus(multiNote ? `Your report is ready. ${multiNote}` : "Your report is ready.");
   await wait(300);
   // Results take the screen: the scan controls fold away, with "Scan again" on the report.
@@ -348,6 +349,18 @@ async function run(img, oval = null, preset = null) {
   $("report").scrollIntoView({ block: "start" });
   setTimeout(() => setProgress(0), 1200);
 }
+
+// After a check-in is logged, the reminder email moves to a week from that day (9 am local).
+function moveReminder() {
+  try {
+    if (!reminderOn()) return;
+    const e = JSON.parse(localStorage.getItem("clearsky.checkins.v1") || "{}").entries || [], last = e[e.length - 1];
+    if (!last || Date.now() - last.t > 6e4 * 5) return; // only if this scan was just logged
+    const d = new Date(last.t); d.setHours(9, 0, 0, 0);
+    setReminder(true, d.getTime() + 7 * 864e5);
+  } catch { /* storage blocked */ }
+}
+addEventListener("clearsky:logged", moveReminder);
 
 // ---------- Rendering ----------
 function renderReport(r) {

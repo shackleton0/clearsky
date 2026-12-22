@@ -3,6 +3,7 @@
 // Everything else stays in "Your full report", folded so the page doesn't feel like homework.
 import { checkinSummary } from "./checkin.js";
 import { saveScanPhoto, deletePhoto, cropFace } from "./photostore.js";
+import { keepStorage, syncPhotos, removeBackup } from "./photobackup.js";
 import { accountsOn, currentUser } from "./auth.js";
 
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -49,6 +50,10 @@ export function renderSummary(r, rep) {
           ${rep.frameTop ? `<div class="rs-fact"><span class="rs-ic" aria-hidden="true">◎</span><div><small>Best glasses</small><b>${esc(rep.frameTop.name)}</b></div></div>` : ""}
         </div>
       </div>
+      ${s.ok && !s.shift && s.prevScore != null ? `<div class="rs-since"><p class="label">Since last time</p>
+        <p class="rs-since-total">${s.score - s.prevScore > 2 ? `Up ${s.score - s.prevScore} points` : s.score - s.prevScore < -2 ? `Down ${s.prevScore - s.score} points` : "About the same overall"} <span>(${s.prevScore} → ${s.score})</span></p>
+        ${s.changes.length ? `<ul>${s.changes.map((c) => `<li class="${c.better ? "up" : "down"}"><span>${esc(c.label)}</span><b>${c.from} → ${c.to}</b><i>${c.better ? "better" : "worse"}</i></li>`).join("")}</ul>` : `<p class="muted">No area moved more than normal scan-to-scan variation. Skin changes show over a few weeks.</p>`}
+      </div>` : ""}
       ${s.ok ? `<div class="rs-notes">
         ${s.shift ? `<p class="rs-light"><b>Not saved as this week's score.</b> Your light is ${esc(s.shift)} than last time, so the number isn't a fair comparison. Rescan where you did last time, or open "Your skin score" below to log it anyway.</p>` : ""}
         <p class="rs-saved" data-rs-saved hidden>Saved to your progress photos on this phone · <button type="button" class="link" data-rs-undo>Undo</button></p></div>` : ""}
@@ -82,9 +87,10 @@ export function renderSummary(r, rep) {
   // Good scans become progress photos automatically (this device only), so before/after just works.
   if (s.ok && !s.shift && r.aligned && r.points) {
     cropFace(r).then((blob) => blob && saveScanPhoto(blob, s.score)).then((id) => {
+      keepStorage(); syncPhotos().catch(() => {});
       const note = box.querySelector("[data-rs-saved]"); if (!note || !id) return;
       note.hidden = false;
-      note.querySelector("[data-rs-undo]").onclick = async () => { await deletePhoto(id); note.textContent = "Photo removed. It won't appear in your progress."; };
+      note.querySelector("[data-rs-undo]").onclick = async () => { await deletePhoto(id); removeBackup(id); note.textContent = "Photo removed. It won't appear in your progress."; };
     }).catch(() => { /* private mode: no photo storage */ });
   }
 

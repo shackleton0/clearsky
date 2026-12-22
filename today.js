@@ -9,14 +9,15 @@ import { premium } from "./lock.js";
 import { showFull } from "./barber.js";
 import { shopSummary } from "./plan.js";
 import { briefingHTML, wireBriefing, checkinHTML, wireCheckin, loadLog } from "./daily.js";
-import { accountsOn, initAuth, mountNavAccount, onAuth, currentUser, displayName, startTrial } from "./auth.js";
+import { accountsOn, initAuth, mountNavAccount, onAuth, currentUser, displayName, startTrial, setReminder, reminderOn } from "./auth.js";
 import { analyse, factOfDay, greeting } from "./insights.js";
 import { shareInvite } from "./share.js";
 import { pushSoon, syncing } from "./sync.js";
 import { bodyHTML, workoutHTML, wireBody, bodyToday, bodyDay, strengthWeek } from "./body.js";
 import { goalsHTML, wireGoals, loadGoals } from "./goals.js";
 import { tx, allPhotos } from "./photostore.js";
-import { SUBS, TIERS } from "./checkin.js";
+import { keepStorage, syncPhotos, backupOn, setBackup, removeBackup } from "./photobackup.js";
+import { SUBS, TIERS, shown } from "./checkin.js";
 
 const root = document.getElementById("today");
 const DAY = 864e5, TRIAL_DAYS = 7;
@@ -148,7 +149,7 @@ function render() {
       <section class="td-card glass td-photos ${open ? "" : "is-locked"}" id="photos">${photosShell()}${open ? "" : lockCard("See your progress", "Same-angle photos with a before-and-after slider. They never leave your phone.")}</section>
       ${inviteCard(plus, t)}
     </div>
-    <p class="td-fine">${syncing() ? "Your progress is saved to your account and syncs across devices. Photos stay on this device." : `Saved in this browser only. <a href="account.html?next=today.html">Sign in</a> to keep your progress on any device.`} Not medical advice: if spots are painful, deep or scarring, see a doctor.</p>`;
+    <p class="td-fine">${syncing() ? "Your progress is saved to your account and syncs across devices. Photos stay on this phone unless you turn on backup." : `Saved in this browser only. <a href="account.html?next=today.html">Sign in</a> to keep your progress on any device.`} Not medical advice: if spots are painful, deep or scarring, see a doctor.</p>`;
   wire(open);
 }
 
@@ -202,6 +203,13 @@ function looksCard() {
   const since = between(me.at, Date.now()), next = last ? sod(last.t) + 7 * DAY : Date.now(), due = Date.now() >= next;
   const tier = last ? TIERS.find((x) => last.score >= x.min) : null, nextTier = last ? [...TIERS].reverse().find((x) => x.min > last.score) : null;
   const delta = e.length > 1 ? last.score - e[0].score : null;
+  // About a month back: the newest check-in at least 28 days before the latest one.
+  const month = last ? [...e].reverse().find((x) => last.t - x.t >= 28 * DAY) : null;
+  const recap = month ? (() => {
+    const moved = Object.keys(SUBS).filter((k) => last.subs?.[k] != null && month.subs?.[k] != null && Math.abs(last.subs[k] - month.subs[k]) > 2)
+      .map((k) => `${SUBS[k].label} ${shown(k, month.subs[k])} → ${shown(k, last.subs[k])}`).slice(0, 2);
+    return `<a class="lk-recap" href="#progress" data-tab-go="progress"><b>Your month</b><span>Score ${month.score} → ${last.score}${moved.length ? ` · ${moved.join(" · ")}` : ""}</span><i>See before &amp; after →</i></a>`;
+  })() : "";
   const pts = e.slice(-8);
   const spark = pts.length > 1 ? (() => {
     const W = 200, H = 44, lo = Math.min(...pts.map((x) => x.score)) - 4, hi = Math.max(...pts.map((x) => x.score)) + 4;
@@ -211,7 +219,7 @@ function looksCard() {
   const R = 52, C = 2 * Math.PI * R;
   const gauge = `<div class="lk-gauge"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" class="bg"/><circle cx="60" cy="60" r="${R}" class="fg" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - (last?.score || 0) / 100)}"/></svg>
     <div><b>${last ? last.score : "—"}</b><small>${last ? esc(tier.name) : "No score yet"}</small></div></div>`;
-  const subs = last?.subs ? `<ul class="lk-subs">${Object.entries(SUBS).map(([k, m]) => { const v = last.subs[k]; return v == null ? "" : `<li><span>${esc(m.label)}</span><i style="--p:${v}%"></i><b>${v}</b></li>`; }).join("")}</ul>` : `<p class="muted lk-none">Scan close up, in daylight, facing the light. ClearSky only scores skin from a clear photo.</p>`;
+  const subs = last?.subs ? `<ul class="lk-subs">${Object.entries(SUBS).map(([k, m]) => { const v = shown(k, last.subs[k]); return v == null ? "" : `<li class="${m.lower ? "is-lower" : ""}"><span>${esc(m.label)}${m.lower ? "<small>lower is better</small>" : ""}</span><i style="--p:${v}%"></i><b>${v}</b></li>`; }).join("")}</ul>` : `<p class="muted lk-none">Scan close up, in daylight, facing the light. ClearSky only scores skin from a clear photo.</p>`;
   const facts = [
     L.symmetry ? ["Symmetry", `${L.symmetry}<em>/100</em>`] : null,
     L.tilt ? ["Eye tilt", esc(L.tilt)] : null,
@@ -230,16 +238,18 @@ function looksCard() {
       <div><p class="label">Your look · scanned ${since === 0 ? "today" : since === 1 ? "yesterday" : `${since} days ago`}</p>
         <h2 class="lk-title">${L.shapePath ? `<svg viewBox="0 0 72 88" class="lk-shape" aria-hidden="true"><path d="${esc(L.shapePath)}"/></svg>` : ""}${esc(me.shape || "Your")} face</h2></div>
       <div class="lk-cta"><a class="btn ${due ? "btn-ink" : "btn-glass"} btn-sm" href="start.html#scan">${due ? (last ? "Rescan for this week's score" : "Scan for your skin score") : "Rescan"}</a>
-        <small>${due ? "Takes about a minute" : `Next weekly check-in ${new Date(next).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`}</small></div>
+        <small>${due ? "Takes about a minute" : `Next weekly check-in ${new Date(next).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`}</small>
+        ${accountsOn() && currentUser() ? `<label class="lk-remind"><input type="checkbox" data-remind ${reminderOn() ? "checked" : ""}> Email me when it's time</label>` : ""}</div>
     </div>
     <div class="lk-grid">
       <div class="lk-skin"><p class="lk-h">Skin score</p>${gauge}
-        <p class="lk-delta">${delta != null ? `<b class="${delta >= 0 ? "up" : "down"}">${delta >= 0 ? "+" : ""}${delta}</b> since your first scan` : last ? "Your first reading. Rescan weekly to see it move." : ""}${nextTier && last ? `<br><span>${nextTier.min - last.score} points to ${esc(nextTier.name)}</span>` : ""}</p>${spark}</div>
+        <p class="lk-delta">${delta != null ? `<b class="${delta >= 0 ? "up" : "down"}">${delta >= 0 ? "+" : ""}${delta}</b> since your first scan` : last ? "Your first reading. Rescan weekly to see it move." : ""}${nextTier && last ? `<br><span>${nextTier.min - last.score} point${nextTier.min - last.score === 1 ? "" : "s"} to ${esc(nextTier.name)}</span>` : ""}</p>${spark}</div>
       <div class="lk-mid"><p class="lk-h">Breakdown</p>${subs}
         ${facts.length ? `<dl class="lk-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` : ""}</div>
       <div class="lk-side">${best ? `<p class="lk-h">What suits you</p><div class="lk-best">${best}</div>` : ""}
         ${focus.length ? `<p class="lk-h">Work on</p><ol class="lk-focus">${focus.map((f) => `<li><b>${esc(f.title)}</b></li>`).join("")}</ol>` : ""}</div>
     </div>
+    ${recap}
     ${me.looks ? "" : `<p class="lk-old">Rescan once to see your full breakdown here.</p>`}
   </section>`;
 }
@@ -368,6 +378,11 @@ function empty() {
 
 function wire(open) {
   root.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+  root.querySelector("[data-remind]")?.addEventListener("change", async (e) => {
+    const en = get(K.checkins, { entries: [] }).entries || [], last = en[en.length - 1];
+    const ok = await setReminder(e.target.checked, last ? sod(last.t) + 7 * DAY + 9 * 36e5 : null);
+    const lbl = e.target.closest("label"); if (lbl) lbl.lastChild.textContent = ok ? (e.target.checked ? " Reminder on: we'll email you" : " Email me when it's time") : " Couldn't save. Try again later.";
+  });
   root.querySelector(".td-more")?.addEventListener("toggle", (e) => { try { localStorage.setItem(MORE_KEY, e.target.open ? "1" : "0"); } catch { /* private mode */ } });
   root.querySelectorAll("[data-tab-go]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tabGo)));
   showTab(currentTab(), false);
@@ -428,6 +443,7 @@ function photosShell() {
       <label class="btn btn-glass btn-sm">Add a photo<input type="file" accept="image/*" capture="user" hidden id="phIn"></label></header>
     <div class="td-compare" id="phCmp" hidden></div>
     <div class="ph-chart" id="phChart"></div>
+    <div class="ph-backup" id="phBackup"></div>
     <div class="td-ph-grid" id="phGrid"></div>`;
 }
 
@@ -451,16 +467,34 @@ async function shrink(file) {
   return new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
 }
 
+let synced = false;
+function backupBox() {
+  const box = root.querySelector("#phBackup"); if (!box) return;
+  if (!accountsOn()) { box.innerHTML = ""; return; }
+  if (!currentUser()) { box.innerHTML = `<p class="ph-bk-off">Photos live only on this phone. <a href="account.html?next=today.html%23progress">Sign in</a> to back them up privately.</p>`; return; }
+  box.innerHTML = `<label class="ph-bk"><input type="checkbox" ${backupOn() ? "checked" : ""}><span><b>Back up my photos</b><small>Private to your account, so they survive a new phone or a cleared browser.</small></span></label><p class="ph-bk-st" aria-live="polite"></p>`;
+  const st = box.querySelector(".ph-bk-st");
+  box.querySelector("input").onchange = async (e) => {
+    setBackup(e.target.checked);
+    if (!e.target.checked) { st.textContent = "Backup off. Photos already backed up stay in your account until you delete them."; return; }
+    st.textContent = "Backing up…";
+    try { const r = await syncPhotos(); st.textContent = r ? `Backed up${r.down ? `, ${r.down} restored` : ""}.` : ""; if (r?.down) photos(); }
+    catch (err) { console.error(err); st.textContent = "Backup isn't available right now. Try again later."; }
+  };
+}
+
 async function photos() {
   const input = root.querySelector("#phIn"), grid = root.querySelector("#phGrid"), cmp = root.querySelector("#phCmp"), chart = root.querySelector("#phChart");
   if (!grid) return;
   chart.innerHTML = scoreChart();
+  keepStorage(); backupBox();
+  if (!synced && backupOn() && currentUser()) { synced = true; syncPhotos().then((r) => { if (r?.down) photos(); }).catch(() => {}); }
   input.onchange = async () => {
     const f = input.files[0]; if (!f) return;
     input.value = "";
     const blob = await shrink(f);
     await tx("readwrite", (s) => s.put({ id: Date.now(), at: Date.now(), blob }));
-    photos();
+    syncPhotos().catch(() => {}); photos();
   };
   let list = [];
   try { list = await allPhotos(); } catch { grid.innerHTML = `<p class="muted">Photos can't be saved in this browser (private mode?).</p>`; return; }
@@ -481,7 +515,7 @@ async function photos() {
       setTimeout(() => b.isConnected && b.classList.contains("confirm") && photos(), 4000);
       return;
     }
-    await tx("readwrite", (s) => s.delete(+b.dataset.del)); urls.forEach((u) => URL.revokeObjectURL(u)); photos();
+    await tx("readwrite", (s) => s.delete(+b.dataset.del)); removeBackup(+b.dataset.del); urls.forEach((u) => URL.revokeObjectURL(u)); photos();
   });
   cmp.hidden = false;
   if (list.length < 2) {

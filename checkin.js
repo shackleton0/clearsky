@@ -12,7 +12,9 @@ const NOISE = 2;           // changes this small are normal scan-to-scan variati
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const lin = (v, good, bad) => Math.round(clamp(100 - ((v - good) / (bad - good)) * 60, 25, 100));
+// Sub-scores: reaching the "good" reading earns 90. The last 10 points need skin that's clearly
+// better than good, so there's room to improve even for people who start out fine.
+const lin = (v, good, bad) => Math.round(clamp(90 - ((v - good) / (bad - good)) * 60, 25, 100));
 const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const daysBetween = (a, b) => Math.round((startOfDay(b) - startOfDay(a)) / DAY);
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -20,11 +22,15 @@ const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { weekday: "sho
 
 export const SUBS = {
   breakouts: { label: "Breakouts", good: "Clear" },
-  redness: { label: "Redness", good: "Calm" },
+  redness: { label: "Redness", good: "Calm", lower: true }, // shown as an amount: lower is better
   texture: { label: "Texture", good: "Smooth" },
   oil: { label: "Oil balance", good: "Balanced" },
   undereye: { label: "Under-eye", good: "Bright" },
 };
+
+// Redness is shown as how much redness there is (0 = none), so lower is better. Everything else
+// is shown as a score where higher is better. Internally all sub-scores are higher-is-better.
+export const shown = (k, v) => (v == null ? null : SUBS[k]?.lower ? 100 - v : v);
 
 export const TIERS = [
   { min: 85, name: "ClearSky" },
@@ -88,7 +94,9 @@ export function skinScore(skin) {
     undereye: lin(skin.underEye, 4, 13),
   };
   const vals = Object.values(subs).filter((v) => v != null);
-  return { score: Math.round(vals.reduce((a, b) => a + b, 0) / vals.length), subs };
+  // Mostly the average, but the weakest area counts extra: one real problem shouldn't hide.
+  const mean = vals.reduce((a, b) => a + b, 0) / vals.length, low = Math.min(...vals);
+  return { score: Math.round(mean * 0.65 + low * 0.35), subs };
 }
 
 function targetFor(score) {
@@ -177,7 +185,15 @@ export function renderCheckin(el, r, force = false) {
   const entries = usable ? data.entries : prior;
   const focus = data.focus || weakest(subs);
   const first = entries[0]?.t ?? now;
-  const week = Math.min(8, Math.floor(daysBetween(first, now) / 7) + 1);
+  // Programs run in 8-week rounds. After a round, a new one starts on whatever is now the weakest
+  // area, skipping the baseline weeks (the basics are already in place), so there's always a next step.
+  let start = data.roundStart ?? first;
+  if (usable && Math.floor(daysBetween(start, now) / 7) + 1 > 8) {
+    data.round = (data.round || 1) + 1; data.focus = weakest(subs);
+    data.roundStart = start = now - 14 * DAY; save(data);
+  }
+  const round = data.round || 1;
+  const week = Math.min(8, Math.floor(daysBetween(start, now) / 7) + 1);
   const best = prior.length ? Math.max(...prior.map((e) => e.score)) : null;
   const delta = prev ? score - prev.score : null;
   const fDelta = prev && prev.subs[focus] != null && subs[focus] != null ? subs[focus] - prev.subs[focus] : null;
@@ -219,11 +235,12 @@ export function renderCheckin(el, r, force = false) {
     <div class="ci-subs">
       ${Object.entries(SUBS).map(([k, s]) => {
         const v = subs[k], pv = prev?.subs[k];
-        const d = v != null && pv != null ? v - pv : null;
-        return `<div class="ci-sub${k === focus ? " focus" : ""}">
-          <p class="ci-sub-label">${s.label}${k === focus ? "<em>Focus</em>" : ""}</p>
-          <p class="ci-sub-val">${v ?? "—"}${d != null && Math.abs(d) > NOISE ? `<small class="${d > 0 ? "up" : "down"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</small>` : ""}</p>
-          <div class="ci-bar"><i style="width:${v ?? 0}%"></i></div>
+        const d = v != null && pv != null ? v - pv : null;           // + means better
+        const sv = shown(k, v), sd = d == null ? null : s.lower ? -d : d; // what people see
+        return `<div class="ci-sub${k === focus ? " focus" : ""}${s.lower ? " is-lower" : ""}">
+          <p class="ci-sub-label">${s.label}${k === focus ? "<em>Focus</em>" : ""}${s.lower ? `<span class="ci-lower">lower is better</span>` : ""}</p>
+          <p class="ci-sub-val">${sv ?? "—"}${d != null && Math.abs(d) > NOISE ? `<small class="${d > 0 ? "up" : "down"}">${sd > 0 ? "+" : "−"}${Math.abs(sd)}</small>` : ""}</p>
+          <div class="ci-bar"><i style="width:${sv ?? 0}%"></i></div>
           ${v == null ? `<p class="ci-sub-note">Needs a sharper, closer photo</p>` : ""}
         </div>`;
       }).join("")}
@@ -231,7 +248,7 @@ export function renderCheckin(el, r, force = false) {
 
     <div class="ci-week">
       <div class="ci-step">
-        <p class="label">${plus ? `Week ${week} of 8 · ${step.phase}` : "This week"}</p>
+        <p class="label">${plus ? `${round > 1 ? `Round ${round} · ` : ""}Week ${week} of 8 · ${step.phase}` : "This week"}</p>
         <h4>${focus === weakest(subs) ? `${esc(SUBS[focus].label)} is holding your score back` : `Keep working on ${esc(SUBS[focus].label.toLowerCase())}`}</h4>
         <p>${esc(step.text)}</p>
         ${plus ? "" : `<a class="ci-plus" href="pricing.html" target="_blank" rel="noopener">With Plus, this step changes each week based on how your scores move.</a>`}
@@ -329,5 +346,9 @@ export function checkinSummary(r) {
   const d = load();
   const focus = d.focus && subs[d.focus] != null ? d.focus : weakest(subs);
   const prior = d.entries.filter((e) => e.d !== dayKey(Date.now()));
-  return { ok: true, score, margin: scoreMargin(r.skin), shift: lightShift(prior[prior.length - 1], r.skin), tier: tierOf(score).name, target: targetFor(score), focus, focusLabel: SUBS[focus].label, focusScore: subs[focus], step: BASIC[focus], subs };
+  const prev = prior[prior.length - 1];
+  // What moved since last time, in the numbers people see (redness: lower is better).
+  const changes = prev ? Object.keys(SUBS).filter((k) => subs[k] != null && prev.subs?.[k] != null && Math.abs(subs[k] - prev.subs[k]) > NOISE)
+    .map((k) => ({ label: SUBS[k].label, from: shown(k, prev.subs[k]), to: shown(k, subs[k]), better: subs[k] > prev.subs[k], lower: !!SUBS[k].lower })) : [];
+  return { ok: true, score, prevScore: prev?.score ?? null, changes, margin: scoreMargin(r.skin), shift: lightShift(prior[prior.length - 1], r.skin), tier: tierOf(score).name, target: targetFor(score), focus, focusLabel: SUBS[focus].label, focusScore: subs[focus], step: BASIC[focus], subs };
 }
